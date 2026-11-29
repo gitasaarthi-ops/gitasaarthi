@@ -106,8 +106,8 @@ export default function Navbar() {
 
           <div className="hidden sm:flex items-center gap-2">
             <Link
-              href="/app"
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-[#1E1B18] text-white hover:bg-[#332E29] transition-all flex items-center gap-1.5 shadow-sm"
+              href="/"
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-[#075B42] text-white hover:bg-[#0D7A5A] transition-all flex items-center gap-1.5 shadow-sm"
             >
               <Smartphone className="w-3.5 h-3.5 text-amber-400" />
               <span>{t.navLaunchApp}</span>
@@ -177,9 +177,9 @@ export default function Navbar() {
               <span>{language === 'te' ? 'ఆధ్యాత్మిక అలారాలు' : 'Spiritual Alarms'}</span>
             </button>
             <Link
-              href="/app"
+              href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full text-center py-2.5 rounded-xl text-xs font-bold bg-[#1E1B18] text-white"
+              className="w-full text-center py-2.5 rounded-xl text-xs font-bold bg-[#075B42] text-white hover:bg-[#0D7A5A] transition-colors"
             >
               {t.navLaunchApp}
             </Link>

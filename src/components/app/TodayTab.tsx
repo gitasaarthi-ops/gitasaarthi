@@ -3,285 +3,604 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Sparkles, 
   Play, 
-  Wind, 
+  Pause, 
+  RotateCcw,
+  Headphones,
+  Volume2,
+  BookOpen, 
+  Leaf, 
+  Share2, 
+  Calendar, 
+  MessageSquare, 
+  Bookmark, 
+  Clock, 
   ArrowRight, 
-  Sun, 
-  Moon, 
-  CheckCircle2, 
-  Compass, 
-  Flame, 
-  Heart,
-  Feather
+  Sparkles,
+  Check,
+  Compass,
+  X
 } from 'lucide-react';
-import MindResetPacer from '../MindResetPacer';
 import { FEATURED_SHLOKAS } from '../../data/shlokas';
-import ShlokaCard from '../ShlokaCard';
+import { Shloka } from '../../types/gita';
+import { LotusIcon, ChariotIcon } from '../common/SacredIcons';
+import { humanVoiceService } from '../../lib/humanVoiceService';
+import ShlokaTrackLine from '../common/ShlokaTrackLine';
+import { useLanguage } from '../../context/LanguageContext';
+import { getLocalizedShloka } from '../../lib/shlokaLanguage';
+import PromotionalBannerCard from '../common/PromotionalBannerCard';
 
-const EVENING_EMOTIONS = [
-  { id: 'peace', label: 'Peaceful', labelTe: 'ప్రశాంతం', icon: Feather },
-  { id: 'overthinking', label: 'Overthinking', labelTe: 'అశాంతి', icon: Compass },
-  { id: 'frustrated', label: 'Frustrated', labelTe: 'విసుగు', icon: Flame },
-  { id: 'heavy', label: 'Heavy Heart', labelTe: 'బరువు', icon: Heart },
-  { id: 'grateful', label: 'Grateful', labelTe: 'కృతజ్ఞత', icon: Sparkles }
-];
+interface TodayTabProps {
+  onSwitchTab: (tab: 'home' | 'chapters' | 'ask' | 'saves' | 'profile') => void;
+  onOpenShlokaDetails?: (shlokaId: string) => void;
+  onOpenReminders?: () => void;
+}
 
-export default function TodayTab({ onSwitchTab }: { onSwitchTab: (tab: 'solve' | 'gita' | 'journey') => void }) {
-  const [showPacer, setShowPacer] = useState(false);
-  const [morningSet, setMorningSet] = useState(false);
-  const [selectedEmotion, setSelectedEmotion] = useState<string>('peace');
-  const [eveningNote, setEveningNote] = useState<string>('');
-  const [surrendered, setSurrendered] = useState<boolean>(false);
-  const [returnsCount, setReturnsCount] = useState<number>(7);
+export default function TodayTab({
+  onSwitchTab,
+  onOpenShlokaDetails,
+  onOpenReminders
+}: TodayTabProps) {
+  const { language } = useLanguage();
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showPlayerPanel, setShowPlayerPanel] = useState(false);
+  const [listenMode, setListenMode] = useState<'chanting' | 'combo'>('combo');
+  const [listenLang, setListenLang] = useState<'en' | 'te' | 'hi'>(language);
+  const [audioProgress, setAudioProgress] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(22);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [showLifeLesson, setShowLifeLesson] = useState(false);
 
-  const dailyShloka = FEATURED_SHLOKAS[0];
-  const currentHour = new Date().getHours();
-  const timeOfDay = currentHour < 12 ? 'Morning' : currentHour < 18 ? 'Afternoon' : 'Evening';
+  // Today's daily featured verse (BG 2.47 - Karma Yoga)
+  const shloka: Shloka = FEATURED_SHLOKAS.find(s => s.id === '2-47') || FEATURED_SHLOKAS[0];
+  const localized = getLocalizedShloka(shloka, language);
 
+  // Automatically sync voice explanation language when global app language changes
   useEffect(() => {
-    try {
-      const returns = localStorage.getItem('saarthi_consciousness_returns');
-      if (returns) setReturnsCount(parseInt(returns, 10));
-      const today = new Date().toDateString();
-      if (localStorage.getItem(`saarthi_morning_set_${today}`)) setMorningSet(true);
-      if (localStorage.getItem(`saarthi_evening_surrender_${today}`)) setSurrendered(true);
-    } catch {}
+    setListenLang(language);
+  }, [language]);
+
+  // Subscribe to global audio state
+  useEffect(() => {
+    const unsub = humanVoiceService.subscribeState((playing) => {
+      setIsPlaying(playing);
+      if (!playing) {
+        setAudioProgress(0);
+      }
+    });
+    return () => unsub();
   }, []);
 
-  const handleSetMorningIntention = () => {
-    setMorningSet(true);
-    const today = new Date().toDateString();
-    try {
-      localStorage.setItem(`saarthi_morning_set_${today}`, 'true');
-      const newCount = returnsCount + 1;
-      setReturnsCount(newCount);
-      localStorage.setItem('saarthi_consciousness_returns', newCount.toString());
-    } catch {}
+  const startPlayback = (mode: 'chanting' | 'combo', lang: 'en' | 'te' | 'hi') => {
+    setIsPlaying(true);
+    setShowPlayerPanel(true);
+    setAudioProgress(0);
+
+    if (mode === 'combo') {
+      humanVoiceService.playShlokaCombo(
+        shloka.id,
+        lang,
+        1.0,
+        () => {
+          setIsPlaying(false);
+          setAudioProgress(0);
+        },
+        (curr, dur) => {
+          setAudioProgress(curr);
+          if (dur) setAudioDuration(dur);
+        }
+      );
+    } else {
+      humanVoiceService.playShlokaHumanChant(
+        shloka.id,
+        shloka.transliteration || shloka.shlokaSanskrit,
+        1.0,
+        () => {
+          setIsPlaying(false);
+          setAudioProgress(0);
+        },
+        (curr, dur) => {
+          setAudioProgress(curr);
+          if (dur) setAudioDuration(dur);
+        }
+      );
+    }
   };
 
-  const handleEveningSurrender = () => {
-    setSurrendered(true);
-    const today = new Date().toDateString();
-    try {
-      localStorage.setItem(`saarthi_evening_surrender_${today}`, 'true');
-      const existing = JSON.parse(localStorage.getItem('saarthi_moments') || '[]');
-      existing.push({
-        id: Date.now(),
-        type: 'EVENING_RELEASE',
-        emotion: selectedEmotion,
-        note: eveningNote,
-        timestamp: new Date().toISOString()
-      });
-      localStorage.setItem('saarthi_moments', JSON.stringify(existing));
-    } catch {}
+  const handleToggleAudio = () => {
+    if (isPlaying) {
+      humanVoiceService.stop();
+      setIsPlaying(false);
+      return;
+    }
+    startPlayback(listenMode, listenLang);
+  };
+
+  const handleModeChange = (newMode: 'chanting' | 'combo') => {
+    setListenMode(newMode);
+    if (isPlaying) {
+      humanVoiceService.stop();
+      setTimeout(() => startPlayback(newMode, listenLang), 100);
+    }
+  };
+
+  const handleLangChange = (newLang: 'en' | 'te' | 'hi') => {
+    setListenLang(newLang);
+    if (isPlaying && listenMode === 'combo') {
+      humanVoiceService.stop();
+      setTimeout(() => startPlayback('combo', newLang), 100);
+    }
+  };
+
+  const handleShare = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(
+        `Today's Gita Shloka (BG 2.47):\n\n"${localized.verseText}"\n\n"${localized.translation}"\n\nDiscover daily wisdom on GitaSaarthi.`
+      );
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    }
   };
 
   return (
-    <div className="space-y-5 pb-28 pt-1 max-w-md mx-auto">
-      {/* Top Header Milestone Badge */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-amber-100 flex items-center justify-center text-[#853F00]">
-            {timeOfDay === 'Morning' ? <Sun className="w-4 h-4 text-amber-600" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+    <div className="space-y-4 pb-24 text-[#25372F]">
+      {/* Hero Greeting Banner with Sunrise and Flute Motif */}
+      <div className="relative rounded-3xl overflow-hidden p-6 bg-gradient-to-r from-[#075B42] via-[#0D7A5A] to-[#124B38] text-white shadow-md">
+        {/* Background Decorative Mountain & Sun Radiance */}
+        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,#FDE68A,transparent_70%)] pointer-events-none" />
+        <div className="absolute -bottom-8 -right-8 w-44 h-44 rounded-full bg-[#D6A84B]/20 blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 max-w-[75%] space-y-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D6A84B]">
+            <Sparkles className="w-3.5 h-3.5 text-[#D6A84B]" />
+            <span>Good Morning, Seeker!</span>
           </div>
-          <div>
-            <span className="text-[10px] font-bold tracking-wider uppercase text-[#853F00] block leading-none">
-              {timeOfDay} Sanctuary
-            </span>
-            <h1 className="text-base font-extrabold text-[#1E1B18] mt-0.5">
-              Namaste, Seeker
-            </h1>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-white tracking-tight leading-tight">
+            One Shloka. One Insight. <br className="hidden sm:inline" />A Better You.
+          </h2>
+          <p className="text-[11px] text-white/80 pt-1 font-medium">
+            Begin your morning with Krishna’s psychological grounding.
+          </p>
         </div>
 
-        <div className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#853F00] text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-          <span>{returnsCount} Returns</span>
+        {/* Small chariot decorative icon silhouette */}
+        <div className="absolute right-3 bottom-3 opacity-30 pointer-events-none">
+          <svg width="70" height="50" viewBox="0 0 100 70" fill="white">
+            <circle cx="25" cy="50" r="14" fill="none" stroke="white" strokeWidth="4" />
+            <circle cx="25" cy="50" r="4" fill="white" />
+            <path d="M 25 45 L 35 15 L 60 15 L 75 45 Z" fill="white" />
+            <line x1="10" y1="50" x2="85" y2="40" stroke="white" strokeWidth="3" />
+          </svg>
         </div>
       </div>
 
-      {/* 1. Visual Morning Intention Card */}
-      <div className="bg-gradient-to-tr from-amber-500/10 via-amber-100/30 to-white rounded-3xl p-5 border border-amber-200 shadow-xs space-y-3">
+      {/* Dynamic Promotional Banner (Managed by Ads Admin via /api/ads) */}
+      <PromotionalBannerCard placement="home_top" />
+
+      {/* Today's Gita Shloka Card */}
+      <div className="bg-[#FAF6EC] rounded-3xl p-5 border border-[#E8E1D3] shadow-xs space-y-4 relative overflow-hidden">
+        {/* Card Header: Calendar Icon + Title | Day Badge */}
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#853F00] flex items-center gap-1">
-            <Sun className="w-3.5 h-3.5" />
-            <span>Today&apos;s Direction • సంకల్పం</span>
-          </span>
-          <span className="text-[10px] font-mono font-bold text-[#853F00] bg-white px-2 py-0.5 rounded-full border border-amber-200">
-            60s Focus
-          </span>
-        </div>
-
-        <div className="text-center py-2 space-y-1">
-          <p className="text-base font-extrabold text-[#1E1B18] leading-snug">
-            &ldquo;Do the work fully. Release the validation.&rdquo;
-          </p>
-          <p className="text-xs font-bold text-[#853F00]">
-            &ldquo;చేసే పనిపై శ్రద్ధ • ఫలితంపై కాదు.&rdquo;
-          </p>
-        </div>
-
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={handleSetMorningIntention}
-          disabled={morningSet}
-          className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-            morningSet
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-              : 'bg-[#853F00] text-white hover:bg-[#6b3200] shadow-sm'
-          }`}
-        >
-          {morningSet ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 animate-bounce" />
-              <span>Direction Anchored for Today</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Set as Today&apos;s Direction</span>
-            </>
-          )}
-        </motion.button>
-      </div>
-
-      {/* 2. Visual Daytime Crisis Quick Action */}
-      <div className="p-4 rounded-3xl bg-white border border-[#E7E3DD] shadow-xs flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#853F00] shrink-0">
-            <Compass className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-xs font-bold text-[#1E1B18]">
-              Facing Conflict or Panic?
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-xl bg-[#D6A84B]/20 text-[#075B42]">
+              <Calendar className="w-4 h-4 text-[#075B42]" />
+            </div>
+            <h3 className="text-sm font-bold text-[#075B42] tracking-tight">
+              Today&apos;s Gita Shloka
             </h3>
-            <span className="text-[10px] text-[#78350F] font-medium">
-              3-minute Kurukshetra Antidote
-            </span>
           </div>
-        </div>
 
-        <motion.button
-          whileTap={{ scale: 0.94 }}
-          onClick={() => onSwitchTab('solve')}
-          className="px-3.5 py-2 rounded-xl bg-[#1E1B18] text-white text-xs font-bold shrink-0 hover:bg-black transition-all flex items-center gap-1 cursor-pointer"
-        >
-          <span>Solve</span>
-          <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
-        </motion.button>
-      </div>
-
-      {/* 3. 60-Second Quick Grounding Pacer */}
-      <div className="bg-white rounded-3xl p-5 border border-[#E7E3DD] shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#853F00] flex items-center gap-1">
-            <Wind className="w-3.5 h-3.5 text-[#D97706]" />
-            <span>Gita 6.26 • Mind Pacer</span>
+          <span className="px-3 py-1 rounded-full bg-[#FEF3C7] text-[#853F00] text-[10px] font-bold border border-[#FDE68A]">
+            Day 128 / 700
           </span>
-          <span className="text-[10px] text-[#82756B]">Breathe &amp; Reset</span>
         </div>
 
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={() => setShowPacer(!showPacer)}
-          className="w-full py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7E3DD] text-[#853F00] text-xs font-bold hover:bg-[#F1ECE5] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Play className="w-3.5 h-3.5 fill-current text-[#D97706]" />
-          <span>{showPacer ? 'Hide Breath Pacer' : 'Start 60s Breath Reset'}</span>
-        </motion.button>
+        {/* Shloka Typography in Respective Language */}
+        <div className="py-2 text-center space-y-1">
+          <p className="font-serif text-base sm:text-lg font-bold text-[#075B42] leading-relaxed tracking-wide whitespace-pre-line">
+            {localized.verseText}
+          </p>
+          {language !== 'te' && (
+            <p className="text-[11px] text-[#788A82] italic font-serif">
+              {localized.transliterationText}
+            </p>
+          )}
+        </div>
 
+        {/* Sacred Lotus Divider */}
+        <div className="flex items-center justify-center gap-2">
+          <div className="h-[1px] w-12 bg-[#D6A84B]/40" />
+          <LotusIcon size={16} color="#D6A84B" />
+          <div className="h-[1px] w-12 bg-[#D6A84B]/40" />
+        </div>
+
+        {/* Chapter & Verse Reference Pill */}
+        <div className="flex justify-center">
+          <span className="px-3 py-0.5 rounded-full bg-[#E9EFE8] text-[#075B42] text-[11px] font-bold border border-[#CBD7CA]">
+            {language === 'te'
+              ? `అధ్యాయం ${shloka.chapterNumber} • శ్లోకం ${shloka.verseNumber} (${localized.chapterName})`
+              : language === 'hi'
+              ? `अध्याय ${shloka.chapterNumber} • श्लोक ${shloka.verseNumber}`
+              : `Chapter ${shloka.chapterNumber} • Verse ${shloka.verseNumber}`}
+          </span>
+        </div>
+
+        {/* Translation with Gold Quotation Marks */}
+        <div className="flex gap-2.5 px-2">
+          <span className="font-serif text-2xl font-bold text-[#D6A84B] leading-none shrink-0 select-none">
+            “
+          </span>
+          <p className="text-xs sm:text-sm text-[#25372F] font-medium leading-relaxed italic">
+            {localized.translation}
+          </p>
+        </div>
+
+        {/* Refactored Dedicated Human Voice Player Panel */}
         <AnimatePresence>
-          {showPacer && (
-            <motion.div 
+          {showPlayerPanel && (
+            <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="pt-2 overflow-hidden"
+              className="p-3.5 rounded-2xl bg-white border border-[#E8E1D3] space-y-3 shadow-xs"
             >
-              <MindResetPacer />
+              {/* Player Top Bar: Badge + Close */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#075B42]">
+                  <LotusIcon size={14} color="#D6A84B" />
+                  <span>Humanized Voice • Vedic Recitation</span>
+                </div>
+                <button
+                  onClick={() => {
+                    humanVoiceService.stop();
+                    setIsPlaying(false);
+                    setShowPlayerPanel(false);
+                  }}
+                  className="p-1 rounded-full text-[#788A82] hover:text-[#075B42] cursor-pointer"
+                  title="Close Player"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Mode Selector: Chanting vs Verse + Meaning */}
+              <div className="flex bg-[#FAF6EC] p-0.5 rounded-xl border border-[#E8E1D3] text-[11px] font-bold">
+                <button
+                  onClick={() => handleModeChange('combo')}
+                  className={`flex-1 py-1 rounded-lg transition-all ${
+                    listenMode === 'combo'
+                      ? 'bg-[#075B42] text-white shadow-2xs'
+                      : 'text-[#4A5B53] hover:text-[#075B42]'
+                  }`}
+                >
+                  Verse + Meaning (వివరణ)
+                </button>
+                <button
+                  onClick={() => handleModeChange('chanting')}
+                  className={`flex-1 py-1 rounded-lg transition-all ${
+                    listenMode === 'chanting'
+                      ? 'bg-[#075B42] text-white shadow-2xs'
+                      : 'text-[#4A5B53] hover:text-[#075B42]'
+                  }`}
+                >
+                  Sanskrit Chanting (గానం)
+                </button>
+              </div>
+
+              {/* Language Pills for Meaning Mode */}
+              {listenMode === 'combo' && (
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-semibold text-[#788A82]">Explanation Voice:</span>
+                  <div className="flex gap-1 text-[10px] font-bold">
+                    {[
+                      { id: 'en', label: 'English' },
+                      { id: 'te', label: 'తెలుగు' },
+                      { id: 'hi', label: 'हिंदी' }
+                    ].map(l => (
+                      <button
+                        key={l.id}
+                        onClick={() => handleLangChange(l.id as any)}
+                        className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer ${
+                          listenLang === l.id
+                            ? 'bg-[#D6A84B] text-[#075B42] shadow-2xs font-bold'
+                            : 'bg-[#FAF6EC] text-[#4A5B53] hover:bg-[#F3EDE2]'
+                        }`}
+                      >
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Playback Controls & Waveform */}
+              <div className="flex items-center gap-3 pt-1">
+                <button
+                  onClick={handleToggleAudio}
+                  className="w-9 h-9 rounded-full bg-[#075B42] text-white flex items-center justify-center hover:bg-[#0D7A5A] transition-colors shadow-xs shrink-0 cursor-pointer"
+                  title={isPlaying ? "Pause" : "Play"}
+                >
+                  {isPlaying ? (
+                    <Pause className="w-4 h-4" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  )}
+                </button>
+
+                {/* Animated Waveform */}
+                <div className="flex-1 flex items-center justify-center gap-0.5 h-6 overflow-hidden">
+                  {[5, 12, 18, 9, 22, 14, 20, 11, 16, 8, 19, 13, 10, 17, 7, 14].map((h, i) => (
+                    <span
+                      key={i}
+                      className={`w-1 rounded-full transition-all duration-200 ${
+                        isPlaying ? 'bg-[#075B42] animate-pulse' : 'bg-[#CBD7CA]'
+                      }`}
+                      style={{
+                        height: isPlaying ? `${Math.max(4, (h * (1 + (i % 3) * 0.2)) % 22)}px` : `${h * 0.5}px`,
+                        animationDelay: `${i * 60}ms`
+                      }}
+                    />
+                  ))}
+                </div>
+
+                {/* Replay Button */}
+                <button
+                  onClick={() => {
+                    humanVoiceService.stop();
+                    setTimeout(() => startPlayback(listenMode, listenLang), 100);
+                  }}
+                  className="p-2 rounded-xl text-[#788A82] hover:text-[#075B42] hover:bg-[#FAF6EC] transition-colors cursor-pointer"
+                  title="Replay from start"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Progress Bar & Counter */}
+              <div className="flex items-center gap-2 pt-0.5 text-[10px] font-mono text-[#788A82]">
+                <span className="w-7">
+                  0:{Math.floor(audioProgress) < 10 ? `0${Math.floor(audioProgress)}` : Math.floor(audioProgress)}
+                </span>
+                <div className="flex-1 h-1.5 bg-[#E8E1D3] rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-[#075B42] transition-all duration-200"
+                    style={{ width: `${Math.min(100, (audioProgress / (audioDuration || 22)) * 100)}%` }}
+                  />
+                </div>
+                <span className="w-7 text-right">
+                  0:{Math.floor(audioDuration) < 10 ? `0${Math.floor(audioDuration)}` : Math.floor(audioDuration)}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 4 Action Buttons Row */}
+        <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E8E1D3]">
+          {/* 1. Refactored Listen Pill */}
+          <button
+            onClick={() => {
+              if (!showPlayerPanel) {
+                setShowPlayerPanel(true);
+                startPlayback(listenMode, listenLang);
+              } else {
+                handleToggleAudio();
+              }
+            }}
+            className={`col-span-1 py-2 px-2 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer ${
+              isPlaying
+                ? 'bg-[#D6A84B] text-[#075B42]'
+                : 'bg-[#075B42] text-[#FAF6EC] hover:bg-[#0D7A5A]'
+            }`}
+          >
+            {isPlaying ? (
+              <Pause className="w-3.5 h-3.5" />
+            ) : (
+              <Headphones className="w-3.5 h-3.5 stroke-[2]" />
+            )}
+            <span className="text-[11px]">{isPlaying ? 'Playing' : 'Listen'}</span>
+            {isPlaying && (
+              <span className="flex items-center gap-0.5 ml-0.5">
+                <span className="w-0.5 h-2 bg-[#075B42] animate-pulse" />
+                <span className="w-0.5 h-3 bg-[#075B42] animate-pulse delay-75" />
+                <span className="w-0.5 h-1.5 bg-[#075B42] animate-pulse delay-150" />
+              </span>
+            )}
+          </button>
+
+          {/* 2. Meaning (Opens Shloka Details) */}
+          <button
+            onClick={() => onOpenShlokaDetails ? onOpenShlokaDetails(shloka.id) : onSwitchTab('chapters')}
+            className="py-2 px-2 rounded-2xl bg-white border border-[#E8E1D3] text-[#25372F] hover:bg-[#FAF6EC] hover:border-[#075B42] flex items-center justify-center gap-1 text-[11px] font-bold transition-colors shadow-2xs cursor-pointer"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#075B42]" />
+            <span>Meaning</span>
+          </button>
+
+          {/* 3. Life Lesson Drawer */}
+          <button
+            onClick={() => setShowLifeLesson(!showLifeLesson)}
+            className={`py-2 px-2 rounded-2xl border flex items-center justify-center gap-1 text-[11px] font-bold transition-colors shadow-2xs cursor-pointer ${
+              showLifeLesson
+                ? 'bg-[#E9EFE8] border-[#075B42] text-[#075B42]'
+                : 'bg-white border-[#E8E1D3] text-[#25372F] hover:bg-[#FAF6EC]'
+            }`}
+          >
+            <Leaf className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Lesson</span>
+          </button>
+
+          {/* 4. Share Button */}
+          <button
+            onClick={handleShare}
+            className="py-2 px-2 rounded-2xl bg-white border border-[#E8E1D3] text-[#25372F] hover:bg-[#FAF6EC] flex items-center justify-center gap-1 text-[11px] font-bold transition-colors shadow-2xs cursor-pointer"
+            title="Share Shloka"
+          >
+            {copiedShare ? (
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+            ) : (
+              <Share2 className="w-3.5 h-3.5 text-[#788A82]" />
+            )}
+            <span>{copiedShare ? 'Copied' : 'Share'}</span>
+          </button>
+        </div>
+
+        {/* Expandable Life Lesson Drawer */}
+        <AnimatePresence>
+          {showLifeLesson && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="bg-white rounded-2xl p-4 border border-[#E8E1D3] text-xs space-y-2 mt-2"
+            >
+              <div className="flex items-center justify-between text-[#075B42] font-bold">
+                <span className="flex items-center gap-1.5">
+                  <Leaf className="w-4 h-4 text-emerald-600" />
+                  Practical Life Lesson: Nishkama Karma
+                </span>
+                <button
+                  onClick={() => setShowLifeLesson(false)}
+                  className="p-1 rounded-md hover:bg-slate-100 text-slate-400 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-[#4A5B53] leading-relaxed">
+                When anxiety grips your chest before an interview, client presentation, or decision, remember that stress is caused by projecting your mind into an imaginary future. Ground your hands in this moment’s duty.
+              </p>
+              {language === 'te' ? (
+                <div className="p-2.5 rounded-xl bg-[#FAF6EC] border border-[#E8E1D3]">
+                  <span className="font-bold text-[#075B42] block text-[10px]">
+                    తెలుగు జీవిత పాఠం:
+                  </span>
+                  <p className="text-[11px] text-[#25372F] mt-0.5 leading-relaxed">
+                    {shloka.simpleExplanationTe || shloka.translationTe}
+                  </p>
+                </div>
+              ) : language === 'hi' ? (
+                <div className="p-2.5 rounded-xl bg-[#FAF6EC] border border-[#E8E1D3]">
+                  <span className="font-bold text-[#075B42] block text-[10px]">
+                    दैनिक जीवन सूत्र:
+                  </span>
+                  <p className="text-[11px] text-[#25372F] mt-0.5 leading-relaxed">
+                    {shloka.translationHi}
+                  </p>
+                </div>
+              ) : (
+                <div className="p-2.5 rounded-xl bg-[#FAF6EC] border border-[#E8E1D3]">
+                  <span className="font-bold text-[#075B42] block text-[10px]">
+                    Daily Life Lesson:
+                  </span>
+                  <p className="text-[11px] text-[#25372F] mt-0.5 leading-relaxed">
+                    {shloka.simpleExplanationEn || "When anxiety grips your chest before an interview or decision, ground your hands in this moment’s duty."}
+                  </p>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* 4. Scriptural Anchor Shloka */}
-      <div className="space-y-1.5">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#78350F] px-1 block">
-          Today&apos;s Shloka • కర్మ యోగం
-        </span>
-        <ShlokaCard shloka={dailyShloka} />
+      {/* Sequential Shloka Track Line - Listen One by One */}
+      <ShlokaTrackLine onSelectShloka={onOpenShlokaDetails} />
+
+      {/* 4 Quick Action Cards in 2x2 Grid */}
+      <div className="grid grid-cols-2 gap-3">
+        {/* Read Gita */}
+        <button
+          onClick={() => onSwitchTab('chapters')}
+          className="p-4 rounded-3xl bg-white border border-[#E8E1D3] hover:border-[#075B42]/50 hover:bg-[#FAF6EC] transition-all text-left space-y-2 shadow-2xs group cursor-pointer"
+        >
+          <div className="w-9 h-9 rounded-2xl bg-[#E9EFE8] flex items-center justify-center text-[#075B42] group-hover:scale-110 transition-transform">
+            <BookOpen className="w-5 h-5 stroke-[2]" />
+          </div>
+          <div>
+            <h4 className="font-serif font-bold text-sm text-[#075B42]">
+              Read Gita
+            </h4>
+            <p className="text-[11px] text-[#788A82]">
+              18 Chapters • 700 Shlokas
+            </p>
+          </div>
+        </button>
+
+        {/* Ask Gita AI */}
+        <button
+          onClick={() => onSwitchTab('ask')}
+          className="p-4 rounded-3xl bg-white border border-[#E8E1D3] hover:border-[#D6A84B] hover:bg-[#FEF3C7]/40 transition-all text-left space-y-2 shadow-2xs group cursor-pointer"
+        >
+          <div className="w-9 h-9 rounded-2xl bg-[#FEF3C7] flex items-center justify-center text-[#853F00] group-hover:scale-110 transition-transform">
+            <MessageSquare className="w-5 h-5 stroke-[2]" />
+          </div>
+          <div>
+            <h4 className="font-serif font-bold text-sm text-[#853F00]">
+              Ask Gita
+            </h4>
+            <p className="text-[11px] text-[#788A82]">
+              AI Voice &amp; Chat Guidance
+            </p>
+          </div>
+        </button>
+
+        {/* My Saves */}
+        <button
+          onClick={() => onSwitchTab('saves')}
+          className="p-4 rounded-3xl bg-white border border-[#E8E1D3] hover:border-[#075B42]/50 hover:bg-[#FAF6EC] transition-all text-left space-y-2 shadow-2xs group cursor-pointer"
+        >
+          <div className="w-9 h-9 rounded-2xl bg-[#E9EFE8] flex items-center justify-center text-[#075B42] group-hover:scale-110 transition-transform">
+            <Bookmark className="w-5 h-5 stroke-[2]" />
+          </div>
+          <div>
+            <h4 className="font-serif font-bold text-sm text-[#075B42]">
+              My Saves
+            </h4>
+            <p className="text-[11px] text-[#788A82]">
+              Bookmarked Wisdom
+            </p>
+          </div>
+        </button>
+
+        {/* Daily Reminders */}
+        <button
+          onClick={onOpenReminders ? onOpenReminders : () => {}}
+          className="p-4 rounded-3xl bg-white border border-[#E8E1D3] hover:border-[#075B42]/50 hover:bg-[#FAF6EC] transition-all text-left space-y-2 shadow-2xs group cursor-pointer"
+        >
+          <div className="w-9 h-9 rounded-2xl bg-[#E9EFE8] flex items-center justify-center text-[#075B42] group-hover:scale-110 transition-transform">
+            <Clock className="w-5 h-5 stroke-[2]" />
+          </div>
+          <div>
+            <h4 className="font-serif font-bold text-sm text-[#075B42]">
+              Reminders
+            </h4>
+            <p className="text-[11px] text-[#788A82]">
+              Peaceful Shloka Alarms
+            </p>
+          </div>
+        </button>
       </div>
 
-      {/* 5. Visual Evening Surrender (Cards Inspired by Reference UI) */}
-      <div className="bg-white rounded-3xl p-5 border border-[#E7E3DD] shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-indigo-900 font-bold text-xs">
-            <Moon className="w-4 h-4 text-indigo-600" />
-            <span>Evening Release • రాత్రి నిశ్శబ్దం</span>
-          </div>
-          <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
-            Gita 2.70
+      {/* Continue Your Journey Banner */}
+      <div className="p-4 rounded-3xl bg-white border border-[#E8E1D3] flex items-center justify-between shadow-2xs">
+        <div className="space-y-0.5">
+          <span className="text-[10px] font-bold text-[#D6A84B] uppercase tracking-wider block">
+            Continue Your Journey
           </span>
+          <h4 className="font-serif font-bold text-sm text-[#075B42]">
+            Chapter 2: Sāṅkhya Yoga
+          </h4>
+          <p className="text-[11px] text-[#788A82]">
+            Verse 47 of 72 • The Eternal Soul &amp; Duty
+          </p>
         </div>
 
-        <p className="text-xs text-[#50453D] text-center">
-          What can you surrender into silence tonight?
-        </p>
-
-        {/* Visual Emotion Selector Cards */}
-        <div className="grid grid-cols-5 gap-1.5">
-          {EVENING_EMOTIONS.map((em) => {
-            const isSelected = selectedEmotion === em.id;
-            const Icon = em.icon;
-
-            return (
-              <motion.button
-                key={em.id}
-                whileTap={{ scale: 0.93 }}
-                onClick={() => setSelectedEmotion(em.id)}
-                className={`p-2 rounded-2xl text-center flex flex-col items-center justify-center transition-all cursor-pointer border ${
-                  isSelected
-                    ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-400/50 shadow-2xs'
-                    : 'bg-[#FAF8F5] border-[#E7E3DD] text-[#50453D] hover:bg-white'
-                }`}
-              >
-                <Icon className={`w-4 h-4 mb-1 ${isSelected ? 'text-indigo-600' : 'text-[#82756B]'}`} />
-                <span className="text-[9px] font-bold block leading-none">{em.label}</span>
-                <span className="text-[8px] opacity-75 mt-0.5 block leading-none">{em.labelTe}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {/* 1-Line Input */}
-        <input
-          type="text"
-          value={eveningNote}
-          onChange={(e) => setEveningNote(e.target.value)}
-          placeholder="1 thought to surrender into silence..."
-          className="w-full p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7E3DD] text-xs text-[#1E1B18] placeholder:text-[#9C9289] focus:outline-none focus:ring-1 focus:ring-indigo-400"
-        />
-
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={handleEveningSurrender}
-          disabled={surrendered}
-          className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-            surrendered
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-              : 'bg-indigo-950 text-white hover:bg-indigo-900 shadow-xs'
-          }`}
+        <button
+          onClick={() => onOpenShlokaDetails ? onOpenShlokaDetails('2-47') : onSwitchTab('chapters')}
+          className="w-10 h-10 rounded-2xl bg-[#075B42] text-white flex items-center justify-center hover:bg-[#0D7A5A] transition-colors shadow-xs shrink-0 cursor-pointer"
+          title="Continue to Shloka Details"
         >
-          {surrendered ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Surrendered Into Silence • Rest Well</span>
-            </>
-          ) : (
-            <span>Surrender Day &amp; Rest</span>
-          )}
-        </motion.button>
+          <ArrowRight className="w-5 h-5" />
+        </button>
       </div>
     </div>
   );

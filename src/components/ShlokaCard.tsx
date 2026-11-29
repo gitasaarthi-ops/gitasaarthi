@@ -5,6 +5,7 @@ import { Shloka, LanguageCode } from '../types/gita';
 import { Play, Volume2, Sparkles, BookOpen, ChevronDown, ChevronUp, Video, Layers, Brain, Briefcase, Heart, Flame } from 'lucide-react';
 import VideoPlayerModal from './VideoPlayerModal';
 import { useLanguage } from '../context/LanguageContext';
+import { humanVoiceService } from '../lib/humanVoiceService';
 
 interface ShlokaCardProps {
   shloka: Shloka;
@@ -33,32 +34,27 @@ export default function ShlokaCard({ shloka, initiallyExpanded = false }: Shloka
     }
   }, [language]);
 
-  // Web Speech API for recitation
+  // Sacred human chanting & resilient audio playback
   const handlePlayAudio = () => {
-    if (typeof window === 'undefined') return;
-    window.speechSynthesis.cancel();
-
     if (isPlayingAudio) {
+      humanVoiceService.stop();
       setIsPlayingAudio(false);
       return;
     }
 
-    const textToRead = script === 'te' 
-      ? shloka.shlokaTelugu 
+    const fallbackText = script === 'te' 
+      ? (shloka.transliteration || shloka.shlokaTelugu)
       : script === 'en' 
       ? shloka.transliteration 
-      : shloka.shlokaSanskrit;
-
-    const utterance = new SpeechSynthesisUtterance(textToRead);
-    utterance.rate = 0.85;
-    utterance.pitch = 1.0;
-    utterance.lang = script === 'te' ? 'te-IN' : 'hi-IN';
-
-    utterance.onend = () => setIsPlayingAudio(false);
-    utterance.onerror = () => setIsPlayingAudio(false);
+      : (shloka.transliteration || shloka.shlokaSanskrit);
 
     setIsPlayingAudio(true);
-    window.speechSynthesis.speak(utterance);
+    humanVoiceService.playShlokaHumanChant(
+      shloka.id,
+      fallbackText,
+      1.0,
+      () => setIsPlayingAudio(false)
+    );
   };
 
   return (

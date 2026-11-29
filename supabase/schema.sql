@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS content_manifest (
     released_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     verse_count INT NOT NULL DEFAULT 700,
     languages TEXT[] NOT NULL DEFAULT '{"sa", "en", "te"}',
-    checksum VARCHAR(64) NOT NULL,
+    checksum VARCHAR(128) NOT NULL,
     changelog TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -344,6 +344,140 @@ CREATE POLICY "Public Read Situation Practices" ON situation_practices FOR SELEC
 
 DROP POLICY IF EXISTS "Public Read Verse Embeddings" ON verse_embeddings;
 CREATE POLICY "Public Read Verse Embeddings" ON verse_embeddings FOR SELECT USING (true);
+
+-- ----------------------------------------------------------------------------
+-- 4. ENTERPRISE RBAC & MULTI-PORTAL TABLES (Main Admin, Content Admin, Ads Admin)
+-- ----------------------------------------------------------------------------
+
+-- Admin Users with strict Role-Based Access Control
+CREATE TABLE IF NOT EXISTS admin_users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    username VARCHAR(64) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(32) NOT NULL CHECK (role IN ('super_admin', 'content_admin', 'ads_admin')),
+    full_name VARCHAR(255) NOT NULL,
+    avatar_url TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    last_login_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Promotional Advertising Engine (Managed by Ads Admin & Main Admin, Consumed by Flutter)
+CREATE TABLE IF NOT EXISTS promotional_ads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title VARCHAR(255) NOT NULL,
+    title_te VARCHAR(255),
+    title_hi VARCHAR(255),
+    banner_url TEXT NOT NULL,
+    click_url TEXT NOT NULL, -- External link or deep-link e.g. "screen:pooja_details?id=tirupati"
+    placement VARCHAR(64) NOT NULL CHECK (placement IN ('home_top', 'shloka_bottom', 'pooja_banner', 'temple_sponsor', 'interstitial')),
+    campaign_type VARCHAR(64) NOT NULL DEFAULT 'general_spiritual' CHECK (campaign_type IN ('temple_darshan', 'pooja_booking', 'pilgrimage', 'partner_business', 'general_spiritual')),
+    sponsor_name VARCHAR(255),
+    badge_label VARCHAR(64) DEFAULT 'Sponsored',
+    start_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    end_date TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '30 days',
+    priority INT NOT NULL DEFAULT 1,
+    impressions_count INT NOT NULL DEFAULT 0,
+    clicks_count INT NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_by UUID REFERENCES admin_users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_promotional_ads_active 
+ON promotional_ads(placement, is_active, start_date, end_date);
+
+-- Pilgrim Temples & Sacred Darshan (Managed by Content Admin & Main Admin)
+CREATE TABLE IF NOT EXISTS temples (
+    id VARCHAR(64) PRIMARY KEY,
+    name_en VARCHAR(255) NOT NULL,
+    name_te VARCHAR(255) NOT NULL,
+    name_hi VARCHAR(255) NOT NULL,
+    deity VARCHAR(255) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    state VARCHAR(128) NOT NULL,
+    darshan_timings VARCHAR(255) NOT NULL,
+    image_url TEXT NOT NULL,
+    description_en TEXT NOT NULL,
+    description_te TEXT NOT NULL,
+    description_hi TEXT NOT NULL,
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Sacred Pooja Services & Darshan Bookings (Managed by Content Admin & Main Admin)
+CREATE TABLE IF NOT EXISTS pooja_services (
+    id VARCHAR(64) PRIMARY KEY,
+    temple_id VARCHAR(64) REFERENCES temples(id) ON DELETE CASCADE,
+    title_en VARCHAR(255) NOT NULL,
+    title_te VARCHAR(255) NOT NULL,
+    title_hi VARCHAR(255) NOT NULL,
+    duration VARCHAR(64) NOT NULL,
+    price_inr NUMERIC(10,2) NOT NULL DEFAULT 0.00,
+    significance_en TEXT NOT NULL,
+    significance_te TEXT NOT NULL,
+    image_url TEXT,
+    is_available BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Spiritual Articles & Pilgrim Guides (Managed by Content Admin & Main Admin)
+CREATE TABLE IF NOT EXISTS spiritual_articles (
+    id VARCHAR(64) PRIMARY KEY,
+    title_en VARCHAR(255) NOT NULL,
+    title_te VARCHAR(255) NOT NULL,
+    title_hi VARCHAR(255) NOT NULL,
+    category VARCHAR(64) NOT NULL DEFAULT 'PILGRIMAGE_GUIDE',
+    summary_en TEXT NOT NULL,
+    summary_te TEXT NOT NULL,
+    content_en TEXT NOT NULL,
+    content_te TEXT NOT NULL,
+    author VARCHAR(255) DEFAULT 'GitaSaarthi Research Team',
+    image_url TEXT,
+    published_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    is_published BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Admin Security & Audit Trail Logs
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_id UUID REFERENCES admin_users(id) ON DELETE SET NULL,
+    admin_username VARCHAR(64) NOT NULL,
+    admin_role VARCHAR(32) NOT NULL,
+    action VARCHAR(128) NOT NULL,
+    target_entity VARCHAR(64) NOT NULL,
+    details JSONB,
+    ip_address VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- ROW LEVEL SECURITY (RLS) FOR NEW TABLES
+-- ----------------------------------------------------------------------------
+ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE promotional_ads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE temples ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pooja_services ENABLE ROW LEVEL SECURITY;
+ALTER TABLE spiritual_articles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_audit_logs ENABLE ROW LEVEL SECURITY;
+
+-- Public can read active promotional ads and pilgrim content
+DROP POLICY IF EXISTS "Public Read Active Ads" ON promotional_ads;
+CREATE POLICY "Public Read Active Ads" ON promotional_ads 
+FOR SELECT USING (is_active = true AND NOW() BETWEEN start_date AND end_date);
+
+DROP POLICY IF EXISTS "Public Read Temples" ON temples;
+CREATE POLICY "Public Read Temples" ON temples FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Public Read Poojas" ON pooja_services;
+CREATE POLICY "Public Read Poojas" ON pooja_services FOR SELECT USING (is_available = true);
+
+DROP POLICY IF EXISTS "Public Read Articles" ON spiritual_articles;
+CREATE POLICY "Public Read Articles" ON spiritual_articles FOR SELECT USING (is_published = true);
 
 -- ----------------------------------------------------------------------------
 -- ROLE PERMISSIONS (GRANT ACCESS TO anon, authenticated, service_role)

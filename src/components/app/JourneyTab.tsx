@@ -10,8 +10,16 @@ import {
   Moon, 
   Briefcase, 
   CheckCircle2, 
-  ShieldCheck 
+  ShieldCheck,
+  User,
+  LogOut,
+  Headphones,
+  Globe,
+  Check
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useLanguage, AppLanguage } from '../../context/LanguageContext';
+import ShlokaTrackLine from '../common/ShlokaTrackLine';
 
 interface SavedMoment {
   id: number;
@@ -31,6 +39,8 @@ const EMERGENCY_PINNED_SHLOKAS = [
 ];
 
 export default function JourneyTab() {
+  const { user, signOut, setShowAuthModal, listenedShlokas } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const [reflection, setReflection] = useState('');
   const [savedMoments, setSavedMoments] = useState<SavedMoment[]>([]);
   const [returnsCount, setReturnsCount] = useState<number>(7);
@@ -78,6 +88,107 @@ export default function JourneyTab() {
           Track your continuous moments of returning to yourself.
         </p>
       </div>
+
+      {/* User Authentication & Seeker Account Card */}
+      <div className="p-4 rounded-3xl bg-white border border-[#E8E1D3] shadow-xs space-y-3">
+        {user ? (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-[#075B42] to-[#0D7A5A] text-white flex items-center justify-center font-serif text-lg font-bold border-2 border-[#D6A84B] shadow-xs">
+                {user.name.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-serif font-bold text-sm text-[#075B42]">
+                    {user.name}
+                  </span>
+                  <span className="px-2 py-0.2 rounded-full bg-[#FEF3C7] text-[#853F00] text-[9.5px] font-bold border border-[#FDE68A]">
+                    {user.isGuest ? 'Guest' : 'Verified'}
+                  </span>
+                </div>
+                <span className="text-[10px] text-[#788A82] font-mono block">
+                  {user.email}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => signOut()}
+              className="p-2 rounded-xl text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#075B42]">
+                <User className="w-3.5 h-3.5 text-[#D6A84B]" />
+                <span>Seeker Authentication</span>
+              </div>
+              <p className="text-[11px] text-[#4A5B53]">
+                Sign in to sync your listened track line across devices.
+              </p>
+            </div>
+
+            <button
+              onClick={() => setShowAuthModal(true)}
+              className="px-3.5 py-1.5 rounded-xl bg-[#075B42] text-white text-xs font-bold hover:bg-[#0D7A5A] transition-colors shrink-0 shadow-2xs cursor-pointer"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Shloka Language Preference Card */}
+      <div className="p-4 rounded-3xl bg-white border border-[#E8E1D3] shadow-xs space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-xl bg-[#FAF6EC] text-[#075B42] border border-[#E8E1D3]">
+              <Globe className="w-4 h-4 text-[#D6A84B]" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-[#075B42]">
+                App &amp; Shloka Language
+              </h3>
+              <p className="text-[10px] text-[#788A82]">
+                All shlokas and translations switch instantly
+              </p>
+            </div>
+          </div>
+          <span className="text-[10px] font-bold text-[#853F00] px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A]">
+            {language === 'te' ? 'తెలుగు' : language === 'hi' ? 'हिंदी' : 'English'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5 pt-1">
+          {[
+            { id: 'en' as AppLanguage, label: 'English', script: 'Latin' },
+            { id: 'te' as AppLanguage, label: 'తెలుగు', script: 'తెలుగు లిపి' },
+            { id: 'hi' as AppLanguage, label: 'हिंदी', script: 'देवनागरी' }
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setLanguage(item.id)}
+              className={`p-2 rounded-2xl border text-center transition-all cursor-pointer ${
+                language === item.id
+                  ? 'bg-[#075B42] text-white border-[#075B42] shadow-xs'
+                  : 'bg-[#FAF6EC] border-[#E8E1D3] text-[#25372F] hover:bg-[#E9EFE8]'
+              }`}
+            >
+              <span className="block text-xs font-bold leading-tight">{item.label}</span>
+              <span className={`block text-[9.5px] mt-0.5 ${language === item.id ? 'text-white/80' : 'text-[#788A82]'}`}>
+                {item.script}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Sequential Shloka Track Line in Journey Tab */}
+      <ShlokaTrackLine />
 
       {/* 3 Visual Stat Cards (Directly Inspired by Reference Design) */}
       <div className="grid grid-cols-3 gap-2 text-center">

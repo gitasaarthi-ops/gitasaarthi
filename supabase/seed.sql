@@ -3,13 +3,16 @@
 -- Demonstrating 3-Layer Knowledge Architecture + Two Telugu Fields + Explainability
 -- ============================================================================
 
+-- Ensure column size is sufficient for checksum
+ALTER TABLE IF EXISTS content_manifest ALTER COLUMN checksum TYPE VARCHAR(128);
+
 -- 0. MANIFEST & SOURCES
 INSERT INTO content_manifest (version, verse_count, languages, checksum, changelog)
 VALUES (
     '1.0.0', 
     700, 
     '{"sa", "en", "te"}', 
-    'sha256_e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 
     'Initial canonical scripture + modern application layer seed'
 ) ON CONFLICT (version) DO NOTHING;
 
@@ -230,3 +233,169 @@ VALUES
 ('career_pressure', 'practice_control_the_controllable', 1),
 ('exam_stress', 'practice_control_the_controllable', 1)
 ON CONFLICT (situation_id, practice_id) DO NOTHING;
+
+-- ============================================================================
+-- 5. MULTI-PORTAL ADMIN USERS (Main Admin, Content Admin, Ads Admin)
+-- ============================================================================
+INSERT INTO admin_users (username, email, password_hash, role, full_name)
+VALUES
+(
+    'superadmin',
+    'admin@gitasaarthi.com',
+    -- SHA-256 / bcrypt hash for "admin123"
+    '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9',
+    'super_admin',
+    'Sri Krishna (Chief Administrator)'
+),
+(
+    'contentadmin',
+    'content@gitasaarthi.com',
+    -- SHA-256 for "content123"
+    'e6c279f127da57b85e194faac3763a300f82b2448376e193202e4e509e8f9c1b',
+    'content_admin',
+    'Vedavyasa Sharma (Content Lead)'
+),
+(
+    'adsadmin',
+    'ads@gitasaarthi.com',
+    -- SHA-256 for "ads123"
+    '1524383321586714a80fb48cbb39e240c5f2b80026e27ab2e205ec36e6e22f87',
+    'ads_admin',
+    'Kubera Rao (Ads & Monetization Lead)'
+)
+ON CONFLICT (username) DO NOTHING;
+
+-- ============================================================================
+-- 6. CANONICAL TEMPLES & PILGRIM DARSHAN
+-- ============================================================================
+INSERT INTO temples (id, name_en, name_te, name_hi, deity, location, state, darshan_timings, image_url, description_en, description_te, description_hi, is_featured)
+VALUES
+(
+    'tirupati_balaji',
+    'Sri Venkateswara Swamy Temple',
+    'శ్రీ వేంకటేశ్వర స్వామి దేవస్థానం, తిరుమల',
+    'श्री वेंकटेश्वर स्वामी मंदिर, तिरुमला',
+    'Lord Venkateswara (Balaji)',
+    'Tirumala, Tirupati',
+    'Andhra Pradesh',
+    '03:00 AM - 11:30 PM (Sarva Darshan & Special Entry)',
+    'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=80',
+    'The sacred hill shrine of Kaliyuga Vaikuntam, fulfilling the earnest prayers of millions of devotees.',
+    'కలియుగ ప్రత్యక్ష దైవమైన శ్రీ వేంకటేశ్వర స్వామి వెలసిన దివ్య పుణ్యక్షేత్రం.',
+    'कलियुग के प्रत्यक्ष देव भगवान श्री वेंकटेश्वर बालाजी का परम पावन दिव्य धाम।',
+    TRUE
+),
+(
+    'varanasi_kashi_vishwanath',
+    'Kashi Vishwanath Temple',
+    'కాశీ విశ్వనాథ దేవాలయం, వారణాసి',
+    'काशी विश्वनाथ मंदिर, वाराणसी',
+    'Lord Shiva (Vishwanatha)',
+    'Varanasi, Ghats of Holy Ganga',
+    'Uttar Pradesh',
+    '02:30 AM - 11:00 PM (Mangala Aarti to Shayan Aarti)',
+    'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&q=80',
+    'The eternal golden abode of Lord Shiva along the sacred river Ganga in Varanasi, liberating souls from rebirth.',
+    'గంగా తీరంలో మోక్షప్రదాతగా వెలసిన పరమశివుని జ్యోతిర్లింగ పుణ్యక్షేత్రం.',
+    'द्वादश ज्योतिर्लिंगों में से एक, गंगा तट पर स्थित मोक्षदायिनी पावन काशी।',
+    TRUE
+),
+(
+    'dwarkadhish_temple',
+    'Dwarkadhish Temple (Jagat Mandir)',
+    'ద్వారకాధీశ మందిరం (జగత్ మందిర్)',
+    'द्वारकाधीश मंदिर (जगत मंदिर)',
+    'Lord Sri Krishna (King of Dwarka)',
+    'Dwarka, Arabian Sea Shore',
+    'Gujarat',
+    '06:30 AM - 01:00 PM, 05:00 PM - 09:30 PM',
+    'https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=1200&q=80',
+    'The majestic ancient kingdom of Sri Krishna on the western coast, vibrant with divine grace and flags fluttering high.',
+    'శ్రీకృష్ణ పరమాత్మ స్వయంగా పాలించిన పవిత్ర ద్వారకానగరిలోని జగత్ మందిరం.',
+    'भगवान श्रीकृष्ण की पावन राजधानी द्वारका स्थित ५ मंजिला भव्य जगत मंदिर।',
+    TRUE
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- ============================================================================
+-- 7. SACRED POOJA SERVICES
+-- ============================================================================
+INSERT INTO pooja_services (id, temple_id, title_en, title_te, title_hi, duration, price_inr, significance_en, significance_te, image_url)
+VALUES
+(
+    'tirupati_kalyanotsavam',
+    'tirupati_balaji',
+    'Sri Srinivasa Kalyanotsavam Seva',
+    'శ్రీ శ్రీనివాస కళ్యాణోత్సవ సేవ',
+    'श्री श्रीनिवास कल्याणोत्सव सेवा',
+    '2 Hours',
+    1001.00,
+    'Divine wedding celebration of Lord Venkateswara and Goddess Padmavathi, bestowing marital harmony and boundless prosperity.',
+    'స్వామివారి దివ్య కళ్యాణాన్ని దర్శించి కుటుంబ శాంతి, అష్టైశ్వర్యాలు పొందే పరమ పవిత్ర సేవ.',
+    'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=600&q=80'
+),
+(
+    'kashi_rudrabhishekam',
+    'varanasi_kashi_vishwanath',
+    'Maha Rudrabhishekam with Ganga Jal',
+    'పవిత్ర గంగాజల మహారుద్రాభిషేకం',
+    'पवित्र गंगाजल महारुद्राभिषेक',
+    '1.5 Hours',
+    501.00,
+    'Chanting of Sri Rudram with holy Ganga water and bilva patra, removing karmic obstacles and fear of mortality.',
+    'పరమశివునికి గంగాజలము, బిల్వపత్రాలతో జరిపించే మహారుద్రాభిషేకం వల్ల సమస్త గ్రహదోషాలు తొలగిపోతాయి.',
+    'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=600&q=80'
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- ============================================================================
+-- 8. PROMOTIONAL ADVERTISING CAMPAIGNS (Fetched by Flutter & Web)
+-- ============================================================================
+INSERT INTO promotional_ads (
+    id, title, title_te, title_hi, banner_url, click_url, placement, campaign_type, sponsor_name, badge_label, priority, is_active
+)
+VALUES
+(
+    'c0011111-2222-3333-4444-555555555555',
+    'Vaikunta Ekadashi Tirupati Special Darshan & Seva Package',
+    'వైకుంఠ ఏకాదశి తిరుమల ప్రత్యేక దర్శనం & కళ్యాణోత్సవ సేవ బుకింగ్',
+    'वैकुंठ एकादशी तिरुपति विशेष दर्शन और सेवा पैकेज बुकिंग',
+    'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&h=400&q=80',
+    'screen:pooja_details?id=tirupati_kalyanotsavam',
+    'home_top',
+    'temple_darshan',
+    'TTD Pilgrim Facilitation Partner',
+    'Featured Darshan',
+    10,
+    TRUE
+),
+(
+    'c0022222-3333-4444-5555-666666666666',
+    'Live Kashi Ganga Aarti & Personalized Rudrabhishekam',
+    'కాశీ గంగా హారతి లైవ్ దర్శనం & సంకల్ప సహిత రుద్రాభిషేకం',
+    'लाइव काशी गंगा आरती और संकल्प सहित रुद्राभिषेक',
+    'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&h=400&q=80',
+    'screen:pooja_details?id=kashi_rudrabhishekam',
+    'pooja_banner',
+    'pooja_booking',
+    'Kashi Vedic Trust',
+    'Holy Seva',
+    8,
+    TRUE
+),
+(
+    'c0033333-4444-5555-6666-777777777777',
+    'Sacred Bhagavad Gita Deluxe Gold Edition (Telugu & Sanskrit)',
+    'శ్రీమద్భగవద్గీత బంగారు ముఖచిత్ర విశేష సంపుటి',
+    'श्रीमद्भगवद्गीता डीलक्स स्वर्ण संस्करण',
+    'https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=1200&h=400&q=80',
+    'screen:store?product_id=gita_deluxe',
+    'shloka_bottom',
+    'partner_business',
+    'Gita Press & Vedic Publications',
+    'Sacred Book',
+    5,
+    TRUE
+)
+ON CONFLICT (id) DO NOTHING;
+
