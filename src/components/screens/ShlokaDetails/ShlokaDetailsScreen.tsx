@@ -306,19 +306,21 @@ export default function ShlokaDetailsScreen({
             <button
               onClick={handlePrevVerse}
               disabled={currentIdx === 0}
-              className="p-0.5 hover:text-[#075B42] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="p-1 rounded-full hover:bg-[#FAF6EC] text-[#075B42] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              title="Previous Shloka (<)"
             >
-              <ChevronLeft className="w-3.5 h-3.5 stroke-[2.2]" />
+              <ChevronLeft className="w-4 h-4 stroke-[2.2]" />
             </button>
-            <span className="font-mono text-[11px]">
-              Verse {shloka.verseNumber} of {totalVersesInChapter}
+            <span className="font-mono text-[11px] font-bold text-[#075B42] px-1">
+              BG {shloka.chapterNumber}.{shloka.verseNumber} • Track {currentIdx + 1}/{FEATURED_SHLOKAS.length}
             </span>
             <button
               onClick={handleNextVerse}
               disabled={currentIdx === FEATURED_SHLOKAS.length - 1}
-              className="p-0.5 hover:text-[#075B42] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="p-1 rounded-full hover:bg-[#FAF6EC] text-[#075B42] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              title="Successive Shloka (>)"
             >
-              <ChevronRight className="w-3.5 h-3.5 stroke-[2.2]" />
+              <ChevronRight className="w-4 h-4 stroke-[2.2]" />
             </button>
           </div>
         </div>

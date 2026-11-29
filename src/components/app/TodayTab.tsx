@@ -19,7 +19,11 @@ import {
   Sparkles,
   Check,
   Compass,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight,
+  SkipBack,
+  SkipForward
 } from 'lucide-react';
 import { FEATURED_SHLOKAS } from '../../data/shlokas';
 import { Shloka } from '../../types/gita';
@@ -51,9 +55,30 @@ export default function TodayTab({
   const [copiedShare, setCopiedShare] = useState(false);
   const [showLifeLesson, setShowLifeLesson] = useState(false);
 
-  // Today's daily featured verse (BG 2.47 - Karma Yoga)
-  const shloka: Shloka = FEATURED_SHLOKAS.find(s => s.id === '2-47') || FEATURED_SHLOKAS[0];
+  // Active Shloka State (allows user to freely navigate previous and successive shlokas while keeping track line)
+  const [currentShlokaId, setCurrentShlokaId] = useState<string>('2-47');
+  const currentIdx = FEATURED_SHLOKAS.findIndex(s => s.id === currentShlokaId);
+  const safeIdx = currentIdx !== -1 ? currentIdx : 0;
+  const shloka: Shloka = FEATURED_SHLOKAS[safeIdx];
   const localized = getLocalizedShloka(shloka, language);
+
+  const handlePrevShloka = () => {
+    if (safeIdx > 0) {
+      humanVoiceService.stop();
+      setIsPlaying(false);
+      setAudioProgress(0);
+      setCurrentShlokaId(FEATURED_SHLOKAS[safeIdx - 1].id);
+    }
+  };
+
+  const handleNextShloka = () => {
+    if (safeIdx < FEATURED_SHLOKAS.length - 1) {
+      humanVoiceService.stop();
+      setIsPlaying(false);
+      setAudioProgress(0);
+      setCurrentShlokaId(FEATURED_SHLOKAS[safeIdx + 1].id);
+    }
+  };
 
   // Automatically sync voice explanation language when global app language changes
   useEffect(() => {
@@ -179,20 +204,44 @@ export default function TodayTab({
 
       {/* Today's Gita Shloka Card */}
       <div className="bg-[#FAF6EC] rounded-3xl p-5 border border-[#E8E1D3] shadow-xs space-y-4 relative overflow-hidden">
-        {/* Card Header: Calendar Icon + Title | Day Badge */}
-        <div className="flex items-center justify-between">
+        {/* Card Header: Calendar Icon + Title | Previous & Successive Shloka Navigator */}
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-xl bg-[#D6A84B]/20 text-[#075B42]">
               <Calendar className="w-4 h-4 text-[#075B42]" />
             </div>
-            <h3 className="text-sm font-bold text-[#075B42] tracking-tight">
-              Today&apos;s Gita Shloka
-            </h3>
+            <div>
+              <h3 className="text-sm font-bold text-[#075B42] tracking-tight leading-tight">
+                Daily Gita Shloka
+              </h3>
+              <span className="text-[10px] text-[#788A82]">
+                Track {safeIdx + 1} of {FEATURED_SHLOKAS.length}
+              </span>
+            </div>
           </div>
 
-          <span className="px-3 py-1 rounded-full bg-[#FEF3C7] text-[#853F00] text-[10px] font-bold border border-[#FDE68A]">
-            Day 128 / 700
-          </span>
+          {/* Freely Access Previous & Successive Shlokas */}
+          <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full border border-[#E8E1D3] shadow-2xs">
+            <button
+              onClick={handlePrevShloka}
+              disabled={safeIdx === 0}
+              className="p-1 rounded-full hover:bg-[#FAF6EC] text-[#075B42] disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-all"
+              title="Previous Shloka (<)"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+            </button>
+            <span className="text-[11px] font-mono font-bold text-[#075B42] px-1 min-w-[36px] text-center">
+              {shloka.chapterNumber}.{shloka.verseNumber}
+            </span>
+            <button
+              onClick={handleNextShloka}
+              disabled={safeIdx === FEATURED_SHLOKAS.length - 1}
+              className="p-1 rounded-full hover:bg-[#FAF6EC] text-[#075B42] disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer transition-all"
+              title="Successive Shloka (>)"
+            >
+              <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+            </button>
+          </div>
         </div>
 
         {/* Shloka Typography in Respective Language */}
@@ -502,8 +551,17 @@ export default function TodayTab({
         </AnimatePresence>
       </div>
 
-      {/* Sequential Shloka Track Line - Listen One by One */}
-      <ShlokaTrackLine onSelectShloka={onOpenShlokaDetails} />
+      {/* Sequential Shloka Track Line - Freely Access Previous & Successive Shlokas */}
+      <ShlokaTrackLine
+        currentShlokaId={currentShlokaId}
+        onSelectShloka={(id) => {
+          humanVoiceService.stop();
+          setIsPlaying(false);
+          setAudioProgress(0);
+          setCurrentShlokaId(id);
+        }}
+        showFullPlayer={true}
+      />
 
       {/* 4 Quick Action Cards in 2x2 Grid */}
       <div className="grid grid-cols-2 gap-3">
