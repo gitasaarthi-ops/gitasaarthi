@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_admin_provider.dart';
@@ -111,12 +110,12 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
         actions: [
           // View Mode Toggle
           IconButton(
-            icon: Icon(_isCardView ? LucideIcons.list : LucideIcons.layoutGrid),
+            icon: Icon(_isCardView ? Icons.list : Icons.grid_view),
             tooltip: _isCardView ? 'Table View' : 'Cards View',
             onPressed: () => setState(() => _isCardView = !_isCardView),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.lock),
+            icon: const Icon(Icons.lock_outline),
             tooltip: 'Lock Portal',
             onPressed: () => setState(() => _isAuthenticated = false),
           ),
@@ -184,7 +183,7 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                       color: AppColors.emeraldLight,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Icon(LucideIcons.lock, color: AppColors.emeraldDark, size: 28),
+                    child: const Icon(Icons.lock_outline, color: AppColors.emeraldDark, size: 28),
                   ),
                   const SizedBox(height: 16),
                   const Text(
@@ -212,7 +211,7 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      icon: const Icon(LucideIcons.unlock, size: 18),
+                      icon: const Icon(Icons.lock_open, size: 18),
                       label: const Text('Unlock Admin Controls'),
                       onPressed: () => _login(_passcodeController.text),
                     ),
@@ -353,7 +352,7 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                                     fit: BoxFit.cover,
                                   ),
                                 )
-                              : const Icon(LucideIcons.sparkles, color: AppColors.gold, size: 36),
+                              : const Icon(Icons.auto_awesome, color: AppColors.gold, size: 36),
                         ),
                         Positioned(
                           bottom: 2,
@@ -366,7 +365,7 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                                 color: Colors.black87,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Icon(LucideIcons.camera, color: Colors.white, size: 12),
+                              child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 12),
                             ),
                           ),
                         ),
@@ -423,14 +422,14 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                   children: [
                     Expanded(
                       child: ElevatedButton.icon(
-                        icon: const Icon(LucideIcons.edit3, size: 16),
+                        icon: const Icon(Icons.edit_outlined, size: 16),
                         label: const Text('Edit Item (ధర / ఫోటో / డిస్కౌంట్)'),
                         onPressed: () => _openEditDialog(prod),
                       ),
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      icon: const Icon(LucideIcons.trash2, color: Colors.red),
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
                       onPressed: () => ref.read(adminProductsProvider.notifier).deleteProduct(prod.id),
                     ),
                   ],
@@ -470,7 +469,7 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                       ),
                       child: prod.imageUrl != null
                           ? Image.memory(base64Decode(prod.imageUrl!.split(',').last), fit: BoxFit.cover)
-                          : const Icon(LucideIcons.sparkles, size: 18, color: AppColors.gold),
+                          : const Icon(Icons.auto_awesome, size: 18, color: AppColors.gold),
                     ),
                     const SizedBox(width: 8),
                     Text(prod.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
@@ -493,11 +492,11 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(LucideIcons.edit3, size: 18, color: AppColors.emeraldDark),
+                      icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.emeraldDark),
                       onPressed: () => _openEditDialog(prod),
                     ),
                     IconButton(
-                      icon: const Icon(LucideIcons.trash2, size: 18, color: Colors.red),
+                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                       onPressed: () => ref.read(adminProductsProvider.notifier).deleteProduct(prod.id),
                     ),
                   ],
@@ -608,7 +607,7 @@ class _ProductEditDialogState extends State<_ProductEditDialog> {
                       ),
                       child: _imageBase64 != null
                           ? Image.memory(base64Decode(_imageBase64!.split(',').last), fit: BoxFit.cover)
-                          : const Icon(LucideIcons.image, size: 36, color: AppColors.gold),
+                          : const Icon(Icons.image_outlined, size: 36, color: AppColors.gold),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -618,7 +617,7 @@ class _ProductEditDialogState extends State<_ProductEditDialog> {
                           const Text('Offering Picture', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                           const SizedBox(height: 4),
                           ElevatedButton.icon(
-                            icon: const Icon(LucideIcons.upload, size: 14),
+                            icon: const Icon(Icons.upload_outlined, size: 14),
                             label: const Text('Choose Photo'),
                             onPressed: _pickImage,
                           ),

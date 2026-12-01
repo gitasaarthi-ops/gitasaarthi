@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/shloka_provider.dart';
 import '../../widgets/promotional_banner_widget.dart';
@@ -20,11 +19,11 @@ class _TodayTabState extends ConsumerState<TodayTab> {
   String _selectedMood = 'All';
 
   final moods = [
-    {'label': 'All', 'icon': LucideIcons.sparkles},
-    {'label': 'Anxiety', 'icon': LucideIcons.compass},
-    {'label': 'Anger', 'icon': LucideIcons.flame},
-    {'label': 'Duty', 'icon': LucideIcons.bookOpen},
-    {'label': 'Peace', 'icon': LucideIcons.smile},
+    {'label': 'All', 'icon': Icons.auto_awesome},
+    {'label': 'Anxiety', 'icon': Icons.explore_outlined},
+    {'label': 'Anger', 'icon': Icons.local_fire_department_outlined},
+    {'label': 'Duty', 'icon': Icons.menu_book_outlined},
+    {'label': 'Peace', 'icon': Icons.sentiment_satisfied_alt_outlined},
   ];
 
   @override
@@ -55,7 +54,7 @@ class _TodayTabState extends ConsumerState<TodayTab> {
                       color: AppColors.emeraldDark,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(LucideIcons.sparkles, color: AppColors.gold, size: 22),
+                    child: const Icon(Icons.auto_awesome, color: AppColors.gold, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -199,7 +198,7 @@ class _TodayTabState extends ConsumerState<TodayTab> {
                       decoration: BoxDecoration(
                         color: const Color(0xFFECFDF5),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.emerald.shade200),
+                        border: Border.all(color: Colors.green.shade200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,7 +226,7 @@ class _TodayTabState extends ConsumerState<TodayTab> {
                 ),
                 child: Row(
                   children: const [
-                    Icon(LucideIcons.sparkles, color: AppColors.gold, size: 24),
+                    Icon(Icons.auto_awesome, color: AppColors.gold, size: 24),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -238,7 +237,7 @@ class _TodayTabState extends ConsumerState<TodayTab> {
                         ],
                       ),
                     ),
-                    Icon(LucideIcons.arrowRight, color: AppColors.gold),
+                    Icon(Icons.arrow_forward, color: AppColors.gold),
                   ],
                 ),
               ),

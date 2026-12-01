@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
@@ -82,7 +81,7 @@ class _DevotionalStoreScreenState extends ConsumerState<DevotionalStoreScreen> {
           Stack(
             children: [
               IconButton(
-                icon: const Icon(LucideIcons.shoppingBag, color: AppColors.emeraldDark),
+                icon: const Icon(Icons.shopping_bag_outlined, color: AppColors.emeraldDark),
                 onPressed: _showCartSheet,
               ),
               if (totalItems > 0)
@@ -140,7 +139,7 @@ class _DevotionalStoreScreenState extends ConsumerState<DevotionalStoreScreen> {
                               foregroundColor: AppColors.goldDark,
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             ),
-                            icon: const Icon(LucideIcons.shield, size: 14),
+                            icon: const Icon(Icons.shield_outlined, size: 14),
                             label: const Text('Admin Portal', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                             onPressed: () => widget.onNavigateTab(4),
                           ),
@@ -263,7 +262,7 @@ class _DevotionalStoreScreenState extends ConsumerState<DevotionalStoreScreen> {
                         children: [
                           Text('Checkout', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.bold)),
                           SizedBox(width: 4),
-                          Icon(LucideIcons.arrowRight, color: AppColors.gold, size: 16),
+                          Icon(Icons.arrow_forward, color: AppColors.gold, size: 16),
                         ],
                       ),
                     ],
@@ -321,7 +320,7 @@ class _ProductCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(color: Colors.grey.shade100, shape: BoxShape.circle),
-                      child: const Icon(LucideIcons.edit3, size: 12, color: AppColors.goldDark),
+                      child: const Icon(Icons.edit_outlined, size: 12, color: AppColors.goldDark),
                     ),
                   ),
                 ],
@@ -346,7 +345,7 @@ class _ProductCard extends StatelessWidget {
                             color: AppColors.ivoryCard,
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(LucideIcons.sparkles, color: AppColors.gold, size: 28),
+                          child: const Icon(Icons.auto_awesome, color: AppColors.gold, size: 28),
                         ),
                 ),
               ),
@@ -399,7 +398,7 @@ class _ProductDetailModal extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               TextButton.icon(
-                icon: const Icon(LucideIcons.edit3, size: 14),
+                icon: const Icon(Icons.edit_outlined, size: 14),
                 label: const Text('Edit in Admin'),
                 onPressed: onEditInAdmin,
               ),
@@ -422,7 +421,7 @@ class _ProductDetailModal extends StatelessWidget {
             children: [
               Text('₹${product.discountPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.emeraldDark)),
               ElevatedButton.icon(
-                icon: const Icon(LucideIcons.shoppingBag, size: 18),
+                icon: const Icon(Icons.shopping_bag_outlined, size: 18),
                 label: const Text('Add to Cart'),
                 onPressed: () {
                   Navigator.pop(context);

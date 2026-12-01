@@ -67,7 +67,7 @@ class _PromotionalBannerWidgetState extends State<PromotionalBannerWidget> {
           child: SizedBox(
             width: 24,
             height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.goldPrimary),
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold),
           ),
         ),
       );
@@ -143,7 +143,7 @@ class _PromotionalBannerWidgetState extends State<PromotionalBannerWidget> {
                   decoration: BoxDecoration(
                     color: Colors.black.withOpacity(0.6),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.goldPrimary.withOpacity(0.6)),
+                    border: Border.all(color: AppColors.gold.withOpacity(0.6)),
                   ),
                   child: Text(
                     ad.badgeLabel,

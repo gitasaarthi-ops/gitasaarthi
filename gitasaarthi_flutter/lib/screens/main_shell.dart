@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../core/theme/app_colors.dart';
 import 'home/today_tab.dart';
 import 'chapters/chapters_screen.dart';
@@ -44,28 +43,28 @@ class _MainShellScreenState extends State<MainShellScreen> {
         indicatorColor: AppColors.emeraldLight,
         destinations: const [
           NavigationDestination(
-            icon: Icon(LucideIcons.home),
-            selectedIcon: Icon(LucideIcons.home, color: AppColors.emeraldDark),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: AppColors.emeraldDark),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.bookOpen),
-            selectedIcon: Icon(LucideIcons.bookOpen, color: AppColors.emeraldDark),
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book, color: AppColors.emeraldDark),
             label: 'Chapters',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.landmark),
-            selectedIcon: Icon(LucideIcons.landmark, color: AppColors.goldDark),
+            icon: Icon(Icons.temple_hindu_outlined),
+            selectedIcon: Icon(Icons.temple_hindu, color: AppColors.goldDark),
             label: 'Darshan',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.sparkles),
-            selectedIcon: Icon(LucideIcons.sparkles, color: AppColors.goldDark),
+            icon: Icon(Icons.auto_awesome_outlined),
+            selectedIcon: Icon(Icons.auto_awesome, color: AppColors.goldDark),
             label: 'Ask Gita',
           ),
           NavigationDestination(
-            icon: Icon(LucideIcons.shield),
-            selectedIcon: Icon(LucideIcons.shield, color: AppColors.emeraldDark),
+            icon: Icon(Icons.shield_outlined),
+            selectedIcon: Icon(Icons.shield, color: AppColors.emeraldDark),
             label: 'Admin',
           ),
         ],

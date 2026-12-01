@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
 
 class AskGitaScreen extends StatefulWidget {
@@ -47,7 +46,7 @@ class _AskGitaScreenState extends State<AskGitaScreen> {
         elevation: 0,
         title: Row(
           children: const [
-            Icon(LucideIcons.sparkles, color: AppColors.gold, size: 20),
+            Icon(Icons.auto_awesome, color: AppColors.gold, size: 20),
             SizedBox(width: 8),
             Text('Ask Gita AI Counselor', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppColors.emeraldDark)),
           ],
@@ -132,7 +131,7 @@ class _AskGitaScreenState extends State<AskGitaScreen> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   style: IconButton.styleFrom(backgroundColor: AppColors.emeraldDark),
-                  icon: const Icon(LucideIcons.send, size: 18, color: Colors.white),
+                  icon: const Icon(Icons.send, size: 18, color: Colors.white),
                   onPressed: () => _sendMessage(_promptController.text),
                 ),
               ],

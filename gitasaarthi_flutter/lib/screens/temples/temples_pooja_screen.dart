@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/temple_pooja_model.dart';
 import '../../widgets/promotional_banner_widget.dart';
@@ -82,7 +81,7 @@ class _TemplesPoojaScreenState extends State<TemplesPoojaScreen> with SingleTick
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldBg,
+      backgroundColor: AppColors.ivory,
       appBar: AppBar(
         backgroundColor: AppColors.emeraldDark,
         elevation: 0,
@@ -96,13 +95,13 @@ class _TemplesPoojaScreenState extends State<TemplesPoojaScreen> with SingleTick
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: AppColors.goldPrimary,
+          indicatorColor: AppColors.gold,
           indicatorWeight: 3,
           labelColor: AppColors.goldLight,
           unselectedLabelColor: Colors.white70,
           tabs: const [
-            Tab(text: 'Pilgrim Temples', icon: Icon(LucideIcons.landmark, size: 18)),
-            Tab(text: 'Pooja Bookings', icon: Icon(LucideIcons.sparkles, size: 18)),
+            Tab(text: 'Pilgrim Temples', icon: Icon(Icons.temple_hindu_outlined, size: 18)),
+            Tab(text: 'Pooja Bookings', icon: Icon(Icons.auto_awesome, size: 18)),
           ],
         ),
       ),
@@ -141,7 +140,7 @@ class _TemplesPoojaScreenState extends State<TemplesPoojaScreen> with SingleTick
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.between,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       temple.deity,
@@ -181,7 +180,7 @@ class _TemplesPoojaScreenState extends State<TemplesPoojaScreen> with SingleTick
                                 const SizedBox(height: 8),
                                 Row(
                                   children: [
-                                    const Icon(LucideIcons.clock, size: 14, color: AppColors.emeraldDark),
+                                    const Icon(Icons.access_time, size: 14, color: AppColors.emeraldDark),
                                     const SizedBox(width: 4),
                                     Text(
                                       temple.darshanTimings,
