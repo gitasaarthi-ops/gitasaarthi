@@ -4,14 +4,8 @@ import 'package:http/http.dart' as http;
 import '../models/ad_banner_model.dart';
 
 class AdService {
-  // Base API configuration (Supports Localhost, Android Emulator 10.0.2.2, or Vercel production)
-  static String get baseUrl {
-    if (kIsWeb) return 'http://localhost:3001';
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3001';
-    }
-    return 'http://localhost:3001';
-  }
+  // Base API configuration (Connected to live Vercel production backend)
+  static const String baseUrl = 'https://gitasaarthi-eta.vercel.app';
 
   // Google AdMob Standard Test Unit IDs (Safe for testing on Android and iOS)
   static String get admobBannerAdUnitId {
