@@ -82,13 +82,9 @@ class _TodayTabState extends ConsumerState<TodayTab> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Row(
-                        children: [
-                          Icon(m['icon'] as IconData, size: 14, color: isSelected ? Colors.white : AppColors.goldDark),
-                          const SizedBox(width: 4),
-                          Text(m['label'] as String),
-                        ],
-                      ),
+                      avatar: Icon(m['icon'] as IconData, size: 14, color: isSelected ? Colors.white : AppColors.goldDark),
+                      label: Text(m['label'] as String),
+                      showCheckmark: false,
                       selected: isSelected,
                       selectedColor: AppColors.emeraldDark,
                       labelStyle: TextStyle(color: isSelected ? Colors.white : AppColors.charcoal, fontSize: 11, fontWeight: FontWeight.bold),

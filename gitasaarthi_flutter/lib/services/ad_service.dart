@@ -31,7 +31,7 @@ class AdService {
   static Future<List<PromotionalAdModel>> fetchPromotionalAds({String placement = 'home_top'}) async {
     try {
       final uri = Uri.parse('$baseUrl/api/ads?placement=$placement');
-      final response = await http.get(uri).timeout(const Duration(seconds: 4));
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);
