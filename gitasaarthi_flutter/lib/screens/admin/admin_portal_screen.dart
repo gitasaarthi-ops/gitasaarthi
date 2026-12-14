@@ -219,7 +219,7 @@ class _AdminPortalScreenState extends ConsumerState<AdminPortalScreen> {
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: () => _login('108'),
-                    child: const Text('✨ Quick 1-Click Access for Admin', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.bold)),
+                    child: const Text('Quick 1-Click Access for Admin', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),

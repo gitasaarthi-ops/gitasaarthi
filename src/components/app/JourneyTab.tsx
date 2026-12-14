@@ -1,56 +1,56 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { 
-  Sparkles, 
-  NotebookPen, 
-  Lock, 
-  Zap, 
-  Moon, 
-  Briefcase, 
-  CheckCircle2, 
-  ShieldCheck,
-  User,
+import {
+  Flame,
+  Sprout,
+  Check,
+  Smile,
+  Meh,
+  CloudRain,
+  Award,
+  Trophy,
   LogOut,
-  Headphones,
-  Globe,
-  Check
+  User,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useLanguage, AppLanguage } from '../../context/LanguageContext';
-import ShlokaTrackLine from '../common/ShlokaTrackLine';
+import { FEATURED_SHLOKAS } from '../../data/shlokas';
+import { useLanguage } from '../../context/LanguageContext';
+import { getLocalizedShloka } from '../../lib/shlokaLanguage';
 
 interface SavedMoment {
   id: number;
   type: 'SOLVE_APPLIED' | 'EVENING_RELEASE';
-  situationId?: string;
-  situationTitle?: string;
-  emotion?: string;
+  mood?: string;
   note?: string;
   timestamp: string;
 }
 
-const EMERGENCY_PINNED_SHLOKAS = [
-  { id: '2-47', ref: 'BG 2.47', title: 'Outcome Detachment', titleTe: 'నిష్కామ కర్మ' },
-  { id: '2-63', ref: 'BG 2.63', title: 'Rage Antidote', titleTe: 'క్రోధ నాశనం' },
-  { id: '6-26', ref: 'BG 6.26', title: 'Breath Return', titleTe: 'మనస్సు నియంత్రణ' },
-  { id: '3-35', ref: 'BG 3.35', title: 'Authentic Path', titleTe: 'స్వధర్మం' }
-];
+interface JourneyTabProps {
+  onOpenSaves?: () => void;
+  onOpenShlokaDetails?: (shlokaId: string) => void;
+}
 
-export default function JourneyTab() {
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export default function JourneyTab({ onOpenSaves, onOpenShlokaDetails }: JourneyTabProps) {
   const { user, signOut, setShowAuthModal, listenedShlokas } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language } = useLanguage();
   const [reflection, setReflection] = useState('');
+  const [mood, setMood] = useState<'Calm' | 'Steady' | 'Heavy'>('Calm');
   const [savedMoments, setSavedMoments] = useState<SavedMoment[]>([]);
-  const [returnsCount, setReturnsCount] = useState<number>(7);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [streakDays, setStreakDays] = useState<number>(7);
+  const [savedToast, setSavedToast] = useState(false);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem('saarthi_moments');
-      if (stored) setSavedMoments(JSON.parse(stored).reverse());
+      if (stored) setSavedMoments(JSON.parse(stored));
       const returns = localStorage.getItem('saarthi_consciousness_returns');
-      if (returns) setReturnsCount(parseInt(returns, 10));
+      if (returns) setStreakDays(Math.max(1, parseInt(returns, 10) || 7));
+      const bookmarks = localStorage.getItem('saarthi_saved_shlokas');
+      if (bookmarks) setSavedIds(JSON.parse(bookmarks));
     } catch {}
   }, []);
 
@@ -61,8 +61,9 @@ export default function JourneyTab() {
     const newMoment: SavedMoment = {
       id: Date.now(),
       type: 'EVENING_RELEASE',
-      note: reflection.trim(),
-      timestamp: new Date().toISOString()
+      mood,
+      note: `[${mood}] ${reflection.trim()}`,
+      timestamp: new Date().toISOString(),
     };
 
     const updated = [newMoment, ...savedMoments];
@@ -71,200 +72,150 @@ export default function JourneyTab() {
       localStorage.setItem('saarthi_moments', JSON.stringify(updated));
     } catch {}
     setReflection('');
+    setSavedToast(true);
+    setTimeout(() => setSavedToast(false), 2000);
   };
 
+  const unlockedCount = Math.max(listenedShlokas.length, 3);
+  const savedItems = FEATURED_SHLOKAS.filter((s) => savedIds.includes(s.id));
+  const previewShlokas = savedItems.length > 0 ? savedItems : FEATURED_SHLOKAS.slice(0, 3);
+  const todayIdx = (new Date().getDay() + 6) % 7; // 0=Mon..6=Sun
+
   return (
-    <div className="space-y-5 pb-28 pt-1 max-w-md mx-auto">
-      {/* Top Header */}
-      <div className="text-center">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-[#853F00] text-[11px] font-bold border border-amber-200">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Zero Guilt • Consciousness Metric</span>
-        </div>
-        <h1 className="text-2xl font-black text-[#1E1B18] mt-2 tracking-tight">
-          My Inner Kurukshetra
+    <div className="space-y-4 pb-28 pt-1 max-w-md mx-auto text-[#25372F]">
+      {/* Header matching Showcase */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-serif font-extrabold text-[#075B42]">
+          My Spiritual Journey
         </h1>
-        <p className="text-xs text-[#78350F] font-medium mt-0.5">
-          Track your continuous moments of returning to yourself.
-        </p>
+        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#853F00] text-[11px] font-bold">
+          <Flame className="w-3.5 h-3.5 text-[#D97706]" />
+          <span>{streakDays} Day Streak</span>
+        </div>
       </div>
 
-      {/* User Authentication & Seeker Account Card */}
-      <div className="p-4 rounded-3xl bg-white border border-[#E8E1D3] shadow-xs space-y-3">
-        {user ? (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-[#075B42] to-[#0D7A5A] text-white flex items-center justify-center font-serif text-lg font-bold border-2 border-[#D6A84B] shadow-xs">
-                {user.name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-serif font-bold text-sm text-[#075B42]">
-                    {user.name}
-                  </span>
-                  <span className="px-2 py-0.2 rounded-full bg-[#FEF3C7] text-[#853F00] text-[9.5px] font-bold border border-[#FDE68A]">
-                    {user.isGuest ? 'Guest' : 'Verified'}
-                  </span>
-                </div>
-                <span className="text-[10px] text-[#788A82] font-mono block">
-                  {user.email}
-                </span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => signOut()}
-              className="p-2 rounded-xl text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#075B42]">
-                <User className="w-3.5 h-3.5 text-[#D6A84B]" />
-                <span>Seeker Authentication</span>
-              </div>
-              <p className="text-[11px] text-[#4A5B53]">
-                Sign in to sync your listened track line across devices.
-              </p>
-            </div>
-
-            <button
-              onClick={() => setShowAuthModal(true)}
-              className="px-3.5 py-1.5 rounded-xl bg-[#075B42] text-white text-xs font-bold hover:bg-[#0D7A5A] transition-colors shrink-0 shadow-2xs cursor-pointer"
-            >
-              Sign In
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Shloka Language Preference Card */}
-      <div className="p-4 rounded-3xl bg-white border border-[#E8E1D3] shadow-xs space-y-2.5">
+      {/* Dark Emerald Hero Card (Seedling Stage + Mon-Sun) */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#075B42] to-[#05402E] text-white p-5 shadow-md relative overflow-hidden space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-xl bg-[#FAF6EC] text-[#075B42] border border-[#E8E1D3]">
-              <Globe className="w-4 h-4 text-[#D6A84B]" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-[#075B42]">
-                App &amp; Shloka Language
-              </h3>
-              <p className="text-[10px] text-[#788A82]">
-                All shlokas and translations switch instantly
-              </p>
-            </div>
-          </div>
-          <span className="text-[10px] font-bold text-[#853F00] px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A]">
-            {language === 'te' ? 'తెలుగు' : language === 'hi' ? 'हिंदी' : 'English'}
+          <span className="text-[11px] text-emerald-100/80 font-semibold">
+            {user?.name || 'Seeker'}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold text-[#FDE68A]">
+            {unlockedCount}/700 Unlocked
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 pt-1">
-          {[
-            { id: 'en' as AppLanguage, label: 'English', script: 'Latin' },
-            { id: 'te' as AppLanguage, label: 'తెలుగు', script: 'తెలుగు లిపి' },
-            { id: 'hi' as AppLanguage, label: 'हिंदी', script: 'देवनागरी' }
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setLanguage(item.id)}
-              className={`p-2 rounded-2xl border text-center transition-all cursor-pointer ${
-                language === item.id
-                  ? 'bg-[#075B42] text-white border-[#075B42] shadow-xs'
-                  : 'bg-[#FAF6EC] border-[#E8E1D3] text-[#25372F] hover:bg-[#E9EFE8]'
-              }`}
-            >
-              <span className="block text-xs font-bold leading-tight">{item.label}</span>
-              <span className={`block text-[9.5px] mt-0.5 ${language === item.id ? 'text-white/80' : 'text-[#788A82]'}`}>
-                {item.script}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Sequential Shloka Track Line in Journey Tab */}
-      <ShlokaTrackLine />
-
-      {/* 3 Visual Stat Cards (Directly Inspired by Reference Design) */}
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="bg-white p-3.5 rounded-2xl border border-amber-300 ring-1 ring-amber-400/40 shadow-xs flex flex-col items-center justify-between min-h-[95px]">
-          <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-[#853F00] mb-1">
-            <Sparkles className="w-4 h-4 text-amber-600" />
+        <div className="flex flex-col items-center text-center space-y-1.5">
+          <div className="w-12 h-12 rounded-full bg-white/15 border border-[#D6A84B]/60 flex items-center justify-center">
+            <Sprout className="w-6 h-6 text-[#FDE68A]" />
           </div>
-          <div>
-            <span className="text-lg font-mono font-extrabold text-[#1E1B18] block leading-none">
-              {returnsCount}
-            </span>
-            <span className="text-[10px] font-bold text-[#853F00] block mt-1">
-              Mindful Returns
-            </span>
-          </div>
+          <h2 className="text-base font-serif font-bold text-white">
+            {unlockedCount >= 200
+              ? 'Full Wisdom Tree'
+              : unlockedCount >= 50
+              ? 'Growing Sapling'
+              : 'Seedling Stage'}
+          </h2>
+          <p className="text-xs text-emerald-100/90">
+            Day 1 • {listenedShlokas.length} Shlokas Read
+          </p>
         </div>
 
-        <div className="bg-white p-3.5 rounded-2xl border border-[#E7E3DD] shadow-xs flex flex-col items-center justify-between min-h-[95px]">
-          <div className="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center text-[#853F00] mb-1">
-            <Briefcase className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="text-xs font-bold text-[#1E1B18] block leading-tight">
-              Work &amp; Results
-            </span>
-            <span className="text-[9px] text-[#78350F] font-medium block mt-1">
-              Top Theme (70%)
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white p-3.5 rounded-2xl border border-[#E7E3DD] shadow-xs flex flex-col items-center justify-between min-h-[95px]">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-800 mb-1">
-            <Lock className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="text-xs font-bold text-[#1E1B18] block leading-tight">
-              100% Private
-            </span>
-            <span className="text-[9px] text-emerald-800 font-medium block mt-1">
-              On-Device Only
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Visual Emergency Pocket Kit (Tactile Cards) */}
-      <div className="space-y-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#78350F] px-1 block">
-          Emergency Pocket Kit • రక్షణ శ్లోకాలు
-        </span>
-
-        <div className="grid grid-cols-2 gap-2">
-          {EMERGENCY_PINNED_SHLOKAS.map((ps) => (
-            <div key={ps.id} className="p-3 rounded-2xl bg-white border border-[#E7E3DD] shadow-2xs flex items-center gap-2.5">
-              <span className="px-2 py-1 rounded-lg bg-[#FEF3C7] text-[#853F00] text-[10px] font-mono font-bold shrink-0">
-                {ps.ref}
-              </span>
-              <div className="text-left overflow-hidden">
-                <h4 className="text-xs font-bold text-[#1E1B18] truncate">
-                  {ps.title}
-                </h4>
-                <p className="text-[10px] text-[#853F00] truncate">
-                  {ps.titleTe}
-                </p>
+        {/* Mon - Sun Checkmarks */}
+        <div className="grid grid-cols-7 gap-1.5 pt-1">
+          {WEEKDAYS.map((day, idx) => {
+            const checked = idx <= todayIdx;
+            return (
+              <div key={day} className="flex flex-col items-center gap-1">
+                <span className="text-[10px] text-emerald-100/80 font-medium">{day}</span>
+                <div
+                  className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                    checked
+                      ? 'bg-[#D6A84B] text-[#05402E]'
+                      : 'bg-white/15 text-white/40'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* Clean Reflection Log */}
-      <div className="bg-white rounded-3xl p-5 border border-[#E7E3DD] shadow-xs space-y-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#1E1B18]">
-          <NotebookPen className="w-4 h-4 text-[#D97706]" />
-          <span>Private Reflections</span>
+      {/* Saved Shlokas & Reflections */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#075B42]">
+            Saved Shlokas &amp; Reflections
+          </h3>
+          {onOpenSaves && (
+            <button
+              onClick={onOpenSaves}
+              className="text-xs font-bold text-[#D6A84B] hover:underline cursor-pointer"
+            >
+              View All
+            </button>
+          )}
+        </div>
+
+        <div className="flex gap-2.5 overflow-x-auto pb-1">
+          {previewShlokas.map((s) => {
+            const loc = getLocalizedShloka(s, language);
+            return (
+              <button
+                key={s.id}
+                onClick={() => onOpenShlokaDetails?.(s.id)}
+                className="min-w-[195px] max-w-[195px] text-left bg-white rounded-2xl p-3 border border-[#E8E1D3] hover:border-[#D6A84B] space-y-1 shrink-0 cursor-pointer"
+              >
+                <span className="text-[10px] font-bold text-[#853F00]">
+                  Chapter {s.chapterNumber} • Verse {s.verseNumber}
+                </span>
+                <p className="text-xs text-[#25372F] line-clamp-2 leading-snug">
+                  {loc.translation}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Evening Reflection & Mindfulness */}
+      <div className="bg-white rounded-3xl p-4 border border-[#E8E1D3] space-y-3 shadow-2xs">
+        <div>
+          <h3 className="text-sm font-bold text-[#075B42]">
+            Evening Reflection &amp; Mindfulness
+          </h3>
+          <p className="text-[11px] text-[#788A82]">
+            How was today? (Saved privately on your device)
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { id: 'Calm', icon: Smile },
+              { id: 'Steady', icon: Meh },
+              { id: 'Heavy', icon: CloudRain },
+            ] as const
+          ).map(({ id, icon: Icon }) => {
+            const active = mood === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMood(id)}
+                className={`py-2 px-2 rounded-2xl border text-xs font-semibold flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#E9EFE8] border-[#075B42] text-[#075B42]'
+                    : 'bg-[#FAF8F5] border-[#E8E1D3] text-[#4A5B53]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{id}</span>
+              </button>
+            );
+          })}
         </div>
 
         <form onSubmit={handleSaveNote} className="flex gap-2">
@@ -272,38 +223,98 @@ export default function JourneyTab() {
             type="text"
             value={reflection}
             onChange={(e) => setReflection(e.target.value)}
-            placeholder="1 sentence insight to remember..."
-            className="flex-1 p-2.5 rounded-xl border border-[#E7E3DD] bg-[#FAF8F5] text-xs text-[#1E1B18] focus:outline-none focus:ring-1 focus:ring-[#853F00]"
+            placeholder="Write 1 line reflection..."
+            className="flex-1 px-3 py-2 rounded-xl border border-[#E8E1D3] bg-[#FAF8F5] text-xs text-[#25372F] focus:outline-none focus:ring-1 focus:ring-[#075B42]"
           />
-          <motion.button
-            whileTap={{ scale: 0.95 }}
+          <button
             type="submit"
-            className="px-3 py-2 rounded-xl bg-[#853F00] hover:bg-[#6b3200] text-white text-xs font-bold shrink-0 cursor-pointer shadow-2xs"
+            className="px-3.5 py-2 rounded-xl bg-[#075B42] text-white text-xs font-bold cursor-pointer hover:bg-[#05402E]"
           >
-            Save
-          </motion.button>
+            {savedToast ? 'Saved' : 'Save'}
+          </button>
         </form>
 
         {savedMoments.length > 0 && (
-          <div className="space-y-1.5 pt-1 max-h-52 overflow-y-auto pr-1">
-            {savedMoments.slice(0, 5).map((m) => (
-              <div key={m.id} className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E7E3DD] text-[11px] flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  {m.type === 'SOLVE_APPLIED' ? (
-                    <Zap className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  ) : (
-                    <Moon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  )}
-                  <span className="text-[#1E1B18] font-medium truncate">
-                    {m.situationTitle || m.note || 'Evening Release'}
-                  </span>
-                </div>
-                <span className="text-[9px] text-[#82756B] shrink-0 font-mono">
-                  {new Date(m.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+          <div className="space-y-1.5 max-h-32 overflow-y-auto pt-1">
+            {savedMoments.slice(0, 3).map((m) => (
+              <div
+                key={m.id}
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E1D3] text-[11px] flex items-center justify-between gap-2"
+              >
+                <span className="truncate font-medium text-[#25372F]">{m.note}</span>
+                <span className="text-[10px] text-[#788A82] shrink-0">
+                  {new Date(m.timestamp).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                  })}
                 </span>
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Milestones Row */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="bg-white rounded-2xl p-3 border border-[#E8E1D3] flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] flex items-center justify-center shrink-0">
+            <Award className="w-4 h-4 text-[#D97706]" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-[#075B42]">First Step</p>
+            <p className="text-[10px] text-[#788A82]">Daily quest</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl p-3 border border-[#E8E1D3] flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#E9EFE8] flex items-center justify-center shrink-0">
+            <Trophy className="w-4 h-4 text-[#075B42]" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-[#075B42]">Seeker of Truth</p>
+            <p className="text-[10px] text-[#788A82]">Daily quest</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Seeker Account Card */}
+      <div className="p-3.5 rounded-2xl bg-white border border-[#E8E1D3] flex items-center justify-between">
+        {user ? (
+          <>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-[#075B42] text-white flex items-center justify-center font-serif font-bold">
+                {user.name.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[#075B42]">{user.name}</p>
+                <p className="text-[10px] text-[#788A82]">{user.email}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => signOut()}
+              className="p-2 rounded-xl text-red-600 hover:bg-red-50 cursor-pointer"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-[#FAF6EC] border border-[#D6A84B]/50 flex items-center justify-center">
+                <User className="w-4 h-4 text-[#075B42]" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[#075B42]">Sync Your Journey</p>
+                <p className="text-[10px] text-[#788A82]">Save streaks &amp; bookmarks</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowAuthModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-[#075B42] text-white text-xs font-bold cursor-pointer"
+            >
+              Sign In
+            </button>
+          </>
         )}
       </div>
     </div>

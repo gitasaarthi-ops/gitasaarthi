@@ -18,9 +18,10 @@ import { humanVoiceService } from '../../lib/humanVoiceService';
 import { 
   Home, 
   BookOpen, 
-  Mic, 
-  Bookmark, 
-  User, 
+  MessageSquare, 
+  Route,
+  Bookmark,
+  User,
   Menu, 
   Bell, 
   Shield, 
@@ -35,14 +36,13 @@ import {
 import { useLanguage, AppLanguage } from '../../context/LanguageContext';
 
 const TABS = [
-  { id: 'home', label: 'Home', icon: Home },
+  { id: 'home', label: 'Today', icon: Home },
+  { id: 'profile', label: 'Journey', icon: Route },
   { id: 'chapters', label: 'Chapters', icon: BookOpen },
-  { id: 'ask', label: 'Ask Gita', icon: Mic },
-  { id: 'saves', label: 'Saves', icon: Bookmark },
-  { id: 'profile', label: 'Profile', icon: User }
+  { id: 'ask', label: 'Ask Gita', icon: MessageSquare }
 ] as const;
 
-type TabId = typeof TABS[number]['id'];
+type TabId = typeof TABS[number]['id'] | 'saves';
 
 export default function MobileAppShell() {
   const { user, setShowAuthModal } = useAuth();
@@ -544,15 +544,18 @@ export default function MobileAppShell() {
                 transition={{ duration: 0.2 }}
                 className="px-4 pt-3"
               >
-                <JourneyTab />
+                <JourneyTab
+                  onOpenSaves={() => handleTabChange('saves')}
+                  onOpenShlokaDetails={handleOpenShlokaDetails}
+                />
               </motion.div>
             )}
           </AnimatePresence>
         )}
       </main>
 
-      {/* Persistent 5-Tab Bottom Navigation Bar matching Image 3 & Image 4 */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E8E1D3] max-w-md mx-auto px-2 py-1.5 flex items-center justify-around shadow-lg">
+      {/* Persistent 4-Tab Bottom Navigation Bar matching Flutter & Showcase */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#E8E1D3] max-w-md mx-auto px-2 py-1.5 flex items-center justify-around shadow-lg">
         {TABS.map((tab) => {
           const isSelected = !activeShlokaDetailId && activeTab === tab.id;
           const isChaptersSelected = activeShlokaDetailId && tab.id === 'chapters';
@@ -563,22 +566,20 @@ export default function MobileAppShell() {
             <button
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
-              className="flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl transition-all cursor-pointer relative"
+              className="flex flex-col items-center gap-0.5 py-1 px-3 rounded-2xl transition-all cursor-pointer relative"
             >
-              {/* Icon Container with Dark Green Oval Pill for Active State */}
               <div
-                className={`w-11 h-7 rounded-full flex items-center justify-center transition-all ${
+                className={`w-12 h-7 rounded-full flex items-center justify-center transition-all ${
                   isHighlight
-                    ? 'bg-[#075B42] text-white shadow-xs'
+                    ? 'bg-[#E9EFE8] text-[#075B42]'
                     : 'text-[#788A82] hover:text-[#075B42]'
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isHighlight ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
               </div>
 
-              {/* Tab Label */}
               <span
-                className={`text-[10px] tracking-tight transition-colors ${
+                className={`text-[10.5px] tracking-tight transition-colors ${
                   isHighlight ? 'font-bold text-[#075B42]' : 'font-medium text-[#788A82]'
                 }`}
               >

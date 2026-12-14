@@ -1,24 +1,24 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Sacred Emeralds
-  static const Color emeraldDark = Color(0xFF075B42);
-  static const Color emeraldMedium = Color(0xFF0D7A5A);
-  static const Color emeraldLight = Color(0xFFE9EFE8);
+  // Refined Sacred Sage & Forest Emerald
+  static const Color emeraldDark = Color(0xFF1B4D3E);
+  static const Color emeraldMedium = Color(0xFF286653);
+  static const Color emeraldLight = Color(0xFFEAF1ED);
 
-  // Sacred Gold & Amber
-  static const Color gold = Color(0xFFD6A84B);
-  static const Color goldLight = Color(0xFFFEF3C7);
-  static const Color goldDark = Color(0xFF853F00);
+  // Muted Antique Gold & Champagne
+  static const Color gold = Color(0xFFC5963E);
+  static const Color goldLight = Color(0xFFF7EEDB);
+  static const Color goldDark = Color(0xFF8C6219);
 
-  // Backgrounds & Neutrals
-  static const Color ivory = Color(0xFFFAF8F5);
-  static const Color ivoryCard = Color(0xFFFAF6EC);
-  static const Color borderIvory = Color(0xFFE8E1D3);
-  static const Color charcoal = Color(0xFF16221D);
-  static const Color textMuted = Color(0xFF788A82);
+  // Warm Editorial Surfaces & Neutrals
+  static const Color ivory = Color(0xFFFAF7F2);
+  static const Color ivoryCard = Color(0xFFF5EFE6);
+  static const Color borderIvory = Color(0xFFEAE3D5);
+  static const Color charcoal = Color(0xFF1C2420);
+  static const Color textMuted = Color(0xFF6B756F);
 
   // Status
-  static const Color stockGreen = Color(0xFF059669);
-  static const Color outOfStockRed = Color(0xFFDC2626);
+  static const Color stockGreen = Color(0xFF1B7A50);
+  static const Color outOfStockRed = Color(0xFFC53030);
 }

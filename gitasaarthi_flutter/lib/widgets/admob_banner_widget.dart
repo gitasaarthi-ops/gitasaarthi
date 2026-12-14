@@ -1,52 +1,78 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../services/ad_service.dart';
 
-/// Renders a Google AdMob banner ad slot.
-/// In production, connects directly to AdMob SDK.
-/// In test environments, renders a compliant AdMob test banner container.
-class AdMobBannerWidget extends StatelessWidget {
+/// Renders a Google AdMob banner ad on Android/iOS.
+/// Uses Google test ads in debug mode and live Ad Unit ID in release builds.
+class AdMobBannerWidget extends StatefulWidget {
   const AdMobBannerWidget({super.key});
 
   @override
+  State<AdMobBannerWidget> createState() => _AdMobBannerWidgetState();
+}
+
+class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
+  BannerAd? _bannerAd;
+  bool _isLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBanner();
+  }
+
+  void _loadBanner() {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return;
+    }
+
+    try {
+      final banner = BannerAd(
+        adUnitId: AdService.admobBannerAdUnitId,
+        size: AdSize.banner,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: (ad) {
+            if (!mounted) {
+              ad.dispose();
+              return;
+            }
+            setState(() => _isLoaded = true);
+          },
+          onAdFailedToLoad: (ad, error) {
+            ad.dispose();
+            debugPrint('[AdMobBanner] Failed to load: ${error.message}');
+          },
+        ),
+      );
+      _bannerAd = banner;
+      banner.load();
+    } catch (e) {
+      debugPrint('[AdMobBanner] Skipped loading: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!_isLoaded || _bannerAd == null) {
+      return const SizedBox.shrink();
+    }
+
     return Container(
-      width: double.infinity,
-      height: 52,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE5E7EB),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: const Text(
-              'AdMob',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF4B5563),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Google Mobile Ads • Unit: ${AdService.admobBannerAdUnitId.split('/').last}',
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFF6B7280),
-              fontFamily: 'monospace',
-            ),
-          ),
-        ],
-      ),
+      alignment: Alignment.center,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      width: _bannerAd!.size.width.toDouble(),
+      height: _bannerAd!.size.height.toDouble(),
+      child: AdWidget(ad: _bannerAd!),
     );
   }
 }

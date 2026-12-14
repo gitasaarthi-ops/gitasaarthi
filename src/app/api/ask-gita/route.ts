@@ -2,9 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FEATURED_SHLOKAS } from '../../../data/shlokas';
 import { GITA_CHAPTERS } from '../../../data/chapters';
 
+interface HistoryTurn {
+  role: 'user' | 'ai';
+  text: string;
+}
+
 interface AskGitaRequest {
   query: string;
   language?: 'English' | 'తెలుగు' | 'हिंदी';
+  userName?: string;
+  history?: HistoryTurn[];
 }
 
 interface GitaMatch {
@@ -193,6 +200,160 @@ const KNOWLEDGE_BASE: Record<string, GitaMatch> = {
   }
 };
 
+interface GeminiGitaPayload {
+  chapter: number;
+  verse: number;
+  sanskrit: string;
+  answer: string;
+  meaning: string;
+  practicalStep: string;
+}
+
+const GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
+
+function stripMarkdownFences(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('```')) {
+    return trimmed
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+  }
+  return trimmed;
+}
+
+async function callGeminiModel(
+  model: string,
+  apiKey: string,
+  prompt: string
+): Promise<{ payload: GeminiGitaPayload | null; retryable: boolean }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.6,
+          },
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      console.warn(
+        `[API/AskGita] Gemini ${model} returned ${res.status}:`,
+        errBody.slice(0, 300)
+      );
+      const retryable = res.status === 404 || res.status === 429 || res.status >= 500;
+      return { payload: null, retryable };
+    }
+
+    const json = await res.json();
+    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      console.warn(`[API/AskGita] Gemini ${model} returned empty candidate text`);
+      return { payload: null, retryable: true };
+    }
+
+    const rawParsed = JSON.parse(stripMarkdownFences(rawText));
+    const parsed = (
+      Array.isArray(rawParsed) ? rawParsed[0] : rawParsed
+    ) as Partial<GeminiGitaPayload> | undefined;
+    if (!parsed?.answer || !parsed?.chapter || !parsed?.verse) {
+      console.warn(`[API/AskGita] Gemini ${model} returned incomplete JSON`);
+      return { payload: null, retryable: true };
+    }
+
+    return {
+      payload: {
+        chapter: Number(parsed.chapter) || 2,
+        verse: Number(parsed.verse) || 47,
+        sanskrit: parsed.sanskrit || '',
+        answer: parsed.answer,
+        meaning: parsed.meaning || '',
+        practicalStep: parsed.practicalStep || '',
+      },
+      retryable: false,
+    };
+  } catch (err) {
+    console.warn(`[API/AskGita] Gemini ${model} request error:`, err);
+    return { payload: null, retryable: true };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function askGeminiGita(
+  query: string,
+  lang: string,
+  userName?: string,
+  history?: HistoryTurn[]
+): Promise<GeminiGitaPayload | null> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.warn('[API/AskGita] GEMINI_API_KEY is not configured');
+    return null;
+  }
+
+  const targetLanguage =
+    lang === 'తెలుగు' || lang.toLowerCase().includes('te')
+      ? 'Telugu (తెలుగు)'
+      : lang === 'हिंदी' || lang.toLowerCase().includes('hi')
+      ? 'Hindi (हिंदी)'
+      : 'English';
+
+  const cleanName = (userName || '').trim();
+  const addressLine =
+    cleanName && cleanName !== 'Seeker'
+      ? `Address the user affectionately as "${cleanName}" (like Krishna fondly calling Arjuna).`
+      : 'Address the user affectionately like a dear friend ("My dear friend" / "Sakha").';
+
+  const recentHistory = (history || [])
+    .slice(-6)
+    .filter((h) => h && typeof h.text === 'string' && h.text.trim().length > 0)
+    .map((h) => `${h.role === 'user' ? 'Seeker' : 'Krishna'}: ${h.text.trim().slice(0, 400)}`)
+    .join('\n');
+
+  const historyBlock = recentHistory
+    ? `\nRecent conversation context:\n${recentHistory}\n`
+    : '';
+
+  const prompt = `You are Sri Krishna speaking directly as a warm, loving, compassionate friend and guide (Sakha), just like in the Bhagavad Gita.
+${addressLine}
+Speak in first person with gentle warmth, reassurance, and practical wisdom—never stiff or textbook-like.
+Answer in ${targetLanguage}.
+Return ONLY a valid JSON object with these exact keys:
+- "chapter": integer (1-18)
+- "verse": integer
+- "sanskrit": string (authentic Sanskrit shloka in Devanagari)
+- "answer": string (2-3 warm, friendly, comforting sentences as Krishna in ${targetLanguage})
+- "meaning": string (concise translation of the shloka in ${targetLanguage})
+- "practicalStep": string (1 gentle, actionable daily step in ${targetLanguage})
+${historyBlock}
+User message: ${query}`;
+
+  for (const model of GEMINI_MODELS) {
+    const { payload, retryable } = await callGeminiModel(model, apiKey, prompt);
+    if (payload) return payload;
+    if (!retryable) break;
+  }
+
+  return null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body: AskGitaRequest = await req.json();
@@ -203,10 +364,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please provide a question' }, { status: 400 });
     }
 
+    // 1. Try Gemini AI when GEMINI_API_KEY is configured, with automatic fallback to local KB
+    const aiResult = await askGeminiGita(query, lang, body.userName, body.history);
+    if (aiResult) {
+      const spokenText = `${aiResult.answer} Chapter ${aiResult.chapter}, Verse ${aiResult.verse}: ${aiResult.meaning}`;
+      return NextResponse.json({
+        success: true,
+        source: 'gemini',
+        query,
+        language: lang,
+        answer: aiResult.answer,
+        reference: {
+          chapter: aiResult.chapter,
+          verse: aiResult.verse,
+          sanskrit: aiResult.sanskrit,
+          translation: aiResult.meaning,
+        },
+        meaning: aiResult.meaning,
+        practicalStep: aiResult.practicalStep,
+        spokenText,
+      });
+    }
+
     const qLower = query.toLowerCase();
 
     // 1. Semantic keyword matching with prioritized intent detection
-    let matchedKey = 'anxiety';
+    let matchedKey = 'peace';
 
     if (
       qLower.startsWith('hi') || qLower.startsWith('hello') || qLower.startsWith('hey') ||
@@ -317,6 +500,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      source: 'fallback',
       query,
       language: lang,
       answer: answerText,

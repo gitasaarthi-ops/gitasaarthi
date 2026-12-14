@@ -7,10 +7,12 @@ class AdService {
   // Base API configuration (Connected to live Vercel production backend)
   static const String baseUrl = 'https://gitasaarthi-eta.vercel.app';
 
-  // Google AdMob Standard Test Unit IDs (Safe for testing on Android and iOS)
+  // Google AdMob Banner Unit ID (Test ID in debug/profile, live ID in release)
   static String get admobBannerAdUnitId {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'ca-app-pub-3940256099942544/6300978111'; // Google Android Test Banner
+      return kReleaseMode
+          ? 'ca-app-pub-6082291390029639/2903647192' // Live Android Banner
+          : 'ca-app-pub-3940256099942544/6300978111'; // Google Android Test Banner
     } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       return 'ca-app-pub-3940256099942544/2934735716'; // Google iOS Test Banner
     }

@@ -23,9 +23,16 @@ export default function VideoPlayerModal({
       <div className="relative w-full max-w-4xl bg-[#1E1B18] rounded-3xl overflow-hidden shadow-2xl border border-white/10 flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-black/40">
-          <h3 className="text-sm sm:text-base font-bold text-white line-clamp-1">
-            {title}
-          </h3>
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/images/app_logo.png"
+              alt="GitaSaarthi Logo"
+              className="w-8 h-8 rounded-lg object-contain shrink-0"
+            />
+            <h3 className="text-sm sm:text-base font-bold text-white line-clamp-1">
+              {title}
+            </h3>
+          </div>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"

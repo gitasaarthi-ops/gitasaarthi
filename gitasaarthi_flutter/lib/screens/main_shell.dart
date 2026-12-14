@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
-import 'home/today_tab.dart';
-import 'chapters/chapters_screen.dart';
-import 'temples/temples_pooja_screen.dart';
 import 'ask_gita/ask_gita_screen.dart';
-import 'admin/admin_portal_screen.dart';
+import 'chapters/chapters_screen.dart';
+import 'home/today_tab.dart';
+import 'journey/journey_screen.dart';
 
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({super.key});
@@ -24,50 +23,53 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget build(BuildContext context) {
     final screens = [
       TodayTab(onNavigateTab: _onTabChange),
+      JourneyScreen(onNavigateTab: _onTabChange),
       const ChaptersScreen(),
-      const TemplesPoojaScreen(),
       const AskGitaScreen(),
-      const AdminPortalScreen(),
     ];
 
     return Scaffold(
+      backgroundColor: AppColors.ivory,
       body: IndexedStack(
         index: _currentIndex,
         children: screens,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: _onTabChange,
-        backgroundColor: Colors.white,
-        elevation: 4,
-        indicatorColor: AppColors.emeraldLight,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: AppColors.emeraldDark),
-            label: 'Home',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(color: AppColors.borderIvory, width: 1),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book, color: AppColors.emeraldDark),
-            label: 'Chapters',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.temple_hindu_outlined),
-            selectedIcon: Icon(Icons.temple_hindu, color: AppColors.goldDark),
-            label: 'Darshan',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome, color: AppColors.goldDark),
-            label: 'Ask Gita',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield, color: AppColors.emeraldDark),
-            label: 'Admin',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _onTabChange,
+          backgroundColor: Colors.white,
+          elevation: 0,
+          indicatorColor: AppColors.emeraldLight,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home, color: AppColors.emeraldDark),
+              label: 'Today',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.route_outlined),
+              selectedIcon: Icon(Icons.route, color: AppColors.emeraldDark),
+              label: 'Journey',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book, color: AppColors.emeraldDark),
+              label: 'Chapters',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.chat_bubble_outline),
+              selectedIcon:
+                  Icon(Icons.chat_bubble, color: AppColors.emeraldDark),
+              label: 'Ask Gita',
+            ),
+          ],
+        ),
       ),
     );
   }

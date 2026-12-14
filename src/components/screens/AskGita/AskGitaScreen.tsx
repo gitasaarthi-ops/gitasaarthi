@@ -312,6 +312,11 @@ export default function AskGitaScreen({ onBack }: AskGitaScreenProps) {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    const recentHistory = messages.slice(-6).map(m => ({
+      role: m.sender,
+      text: m.text
+    }));
+
     setMessages(prev => [...prev, userMsg]);
     setInputQuery('');
     setIsGenerating(true);
@@ -321,7 +326,7 @@ export default function AskGitaScreen({ onBack }: AskGitaScreenProps) {
       const res = await fetch('/api/ask-gita', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: q, language })
+        body: JSON.stringify({ query: q, language, history: recentHistory })
       });
 
       if (!res.ok) throw new Error('API failed');

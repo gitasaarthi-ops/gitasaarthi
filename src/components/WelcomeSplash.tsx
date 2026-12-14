@@ -286,12 +286,37 @@ export default function WelcomeSplash({
           </div>
         </header>
 
-        {/* Center Transparent Tap Area (User can tap artwork to enter immediately) */}
+        {/* Center Branded Logo Showcase & Tap Area (User can tap artwork to enter immediately) */}
         <div
-          className="flex-1 cursor-pointer z-10"
+          className="flex-1 cursor-pointer z-10 flex flex-col items-center justify-center px-6"
           onClick={handleClose}
           title="Tap anywhere to enter GitaSaarthi"
-        />
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.88, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: 'easeOut' }}
+            className="relative flex flex-col items-center"
+          >
+            {/* Radiant golden halo behind logo */}
+            <motion.div
+              animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.75, 0.45] }}
+              transition={{ repeat: Infinity, duration: 3.5, ease: 'easeInOut' }}
+              className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-tr from-[#D6A84B]/40 via-amber-200/30 to-[#075B42]/30 blur-xl pointer-events-none"
+            />
+            <motion.div
+              animate={{ y: [0, -5, 0] }}
+              transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
+              className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-[2rem] p-1 bg-gradient-to-b from-[#D6A84B]/80 to-[#075B42]/60 shadow-[0_12px_40px_rgba(7,91,66,0.45)]"
+            >
+              <img
+                src="/images/app_logo.png"
+                alt="GitaSaarthi App Logo"
+                className="w-full h-full object-contain rounded-[1.8rem]"
+              />
+            </motion.div>
+          </motion.div>
+        </div>
 
         {/* Bottom Interactive Loading & Enter Area */}
         <footer className="relative z-20 px-5 pb-6 pt-2 flex flex-col items-center gap-3">
